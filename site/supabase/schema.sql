@@ -1,0 +1,54 @@
+-- Los Muertos Mezcal · esquema base (pegar en Supabase > SQL Editor)
+create table if not exists orders (
+  id bigint generated always as identity primary key,
+  reference text unique not null,
+  status text not null default 'pendiente_pago', -- pendiente_pago, nuevo, confirmado, programado, enviado, entregado, cancelado, pago_rechazado
+  channel text default 'web',
+  items jsonb not null,
+  total numeric,
+  customer_name text, customer_email text, customer_phone text, shipping_address jsonb,
+  delivery_date date, notes text,
+  mp_preference_id text, mp_payment_id text, paid_at timestamptz,
+  created_at timestamptz default now()
+);
+create table if not exists expedientes (
+  id bigint generated always as identity primary key,
+  folio text unique not null, nombre text, ciudad text, email text, whatsapp text, cuando text,
+  historia text not null, anonimo boolean default false,
+  estado text default 'nueva', -- nueva, preseleccionada, leida_al_aire, ganadora, descartada
+  created_at timestamptz default now()
+);
+create table if not exists subscribers (
+  id bigint generated always as identity primary key,
+  email text unique not null, source text, created_at timestamptz default now()
+);
+-- Solo el servidor (service role) escribe. Nadie lee desde el navegador.
+alter table orders enable row level security;
+alter table expedientes enable row level security;
+alter table subscribers enable row level security;
+
+-- Reseñas: entran como 'pendiente'; se publican al cambiar status a 'publicada'.
+create table if not exists reviews (
+  id bigserial primary key,
+  created_at timestamptz default now(),
+  product text not null check (product in ('blanca','negra','ceramica')),
+  stars int not null check (stars between 1 and 5),
+  name text not null,
+  title text,
+  body text not null,
+  status text not null default 'pendiente' check (status in ('pendiente','publicada','rechazada'))
+);
+alter table reviews enable row level security;
+
+-- v12: código de descuento usado en cada pedido
+alter table orders add column if not exists discount_code text;
+
+-- v16: cotizaciones de paquetes de cerámica (eventos, empresas, bodas)
+create table if not exists cotizaciones (
+  id bigserial primary key,
+  created_at timestamptz default now(),
+  qty text, color text, mode text, occasion text, event_date date,
+  name text not null, company text, phone text not null, email text, message text,
+  status text not null default 'nueva' check (status in ('nueva','cotizada','ganada','perdida'))
+);
+alter table cotizaciones enable row level security;

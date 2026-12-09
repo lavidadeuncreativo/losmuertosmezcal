@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.env
+.env.*
+.vercel
+node_modules/
+site/_render.html
+.DS_Store

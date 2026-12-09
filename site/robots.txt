@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /gracias
+
+# Archivos para asistentes de IA
+# https://losmuertosmezcal.mx/llms.txt
+# https://losmuertosmezcal.mx/llms-full.txt
+
+Sitemap: https://losmuertosmezcal.mx/sitemap.xml

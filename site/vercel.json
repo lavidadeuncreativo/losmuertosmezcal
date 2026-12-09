@@ -1,0 +1,230 @@
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/espadin",
+      "destination": "/etiqueta-negra",
+      "permanent": true
+    },
+    {
+      "source": "/cuishe",
+      "destination": "/etiqueta-blanca",
+      "permanent": true
+    },
+    {
+      "source": "/product-page/espad%C3%ADn-750ml",
+      "destination": "/etiqueta-negra",
+      "permanent": true
+    },
+    {
+      "source": "/product-page/espadín-750ml",
+      "destination": "/etiqueta-negra",
+      "permanent": true
+    },
+    {
+      "source": "/product-page/cuish%C3%A9-750ml",
+      "destination": "/etiqueta-blanca",
+      "permanent": true
+    },
+    {
+      "source": "/product-page/cuishé-750ml",
+      "destination": "/etiqueta-blanca",
+      "permanent": true
+    },
+    {
+      "source": "/product-page/:slug*",
+      "destination": "/#tienda",
+      "permanent": true
+    },
+    {
+      "source": "/tienda",
+      "destination": "/#tienda",
+      "permanent": true
+    },
+    {
+      "source": "/shop",
+      "destination": "/#tienda",
+      "permanent": true
+    },
+    {
+      "source": "/envío-y-devoluciones",
+      "destination": "/envios",
+      "permanent": true
+    },
+    {
+      "source": "/env%C3%ADo-y-devoluciones",
+      "destination": "/envios",
+      "permanent": true
+    },
+    {
+      "source": "/pol%C3%ADtica-de-la-tienda",
+      "destination": "/envios",
+      "permanent": true
+    },
+    {
+      "source": "/política-de-la-tienda",
+      "destination": "/envios",
+      "permanent": true
+    },
+    {
+      "source": "/politica-de-privacidad",
+      "destination": "/privacidad",
+      "permanent": true
+    },
+    {
+      "source": "/faq",
+      "destination": "/#ayuda",
+      "permanent": true
+    },
+    {
+      "source": "/contacto",
+      "destination": "/#ayuda",
+      "permanent": true
+    },
+    {
+      "source": "/acude-al-experto",
+      "destination": "/#ayuda",
+      "permanent": true
+    },
+    {
+      "source": "/acerca-de",
+      "destination": "/#historia",
+      "permanent": true
+    },
+    {
+      "source": "/post/los-10-errores-b%C3%A1sicos-al-tomar-mezcal-evita-estos-comunes-tropiezos",
+      "destination": "/blog/como-tomar-mezcal",
+      "permanent": true
+    },
+    {
+      "source": "/post/los-10-errores-básicos-al-tomar-mezcal-evita-estos-comunes-tropiezos",
+      "destination": "/blog/como-tomar-mezcal",
+      "permanent": true
+    },
+    {
+      "source": "/post/:slug*",
+      "destination": "/blog",
+      "permanent": true
+    },
+    {
+      "source": "/blog/categories/:slug*",
+      "destination": "/blog",
+      "permanent": true
+    },
+    {
+      "source": "/blog/page/:n*",
+      "destination": "/blog",
+      "permanent": true
+    },
+    {
+      "source": "/members",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/members/:p*",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/file-share",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/file-share/:p*",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/account/:p*",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/cart-page",
+      "destination": "/",
+      "permanent": true
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains; preload"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/assets/fonts/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/(llms.txt|llms-full.txt)",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    }
+  ]
+}

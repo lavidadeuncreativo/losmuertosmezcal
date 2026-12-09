@@ -1,0 +1,170 @@
+"""Genera todas las páginas del sitio. Uso: python3 build/build.py"""
+import json, os
+import svg, sections as S
+from components import shell, ld
+from data import SITE, PRODUCTS, FAQ, AGAVE, TAGLINE, REVIEWS, SPECS, NOTES_CATA
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.environ.get('LM_OUT', os.path.join(HERE, '..'))
+
+def home():
+    schema = ld([
+        {"@context": "https://schema.org", "@type": "Organization", "name": "Los Muertos Mezcal", "url": SITE, "logo": SITE + "/assets/img/favicon.svg", "slogan": "Por los que ya no están, y por los que un día no estaremos", "description": "Mezcal artesanal 100% oaxaqueño hecho en familia: Etiqueta Blanca (Cuishé), Etiqueta Negra (Espadín) y botella de cerámica pintada a mano con dedicatoria.", "address": {"@type": "PostalAddress", "addressRegion": "Oaxaca", "addressCountry": "MX"}},
+        {"@context": "https://schema.org", "@type": "WebSite", "name": "Los Muertos Mezcal", "url": SITE, "inLanguage": "es-MX"},
+        {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]}])
+    body = S.hero() + S.ceramic() + S.manifesto() + S.labels() + S.story() + S.proceso() + S.reviews() + S.ofrenda() + S.faq() + S.blog_strip() + S.evym_band()
+    return shell('Los Muertos Mezcal · Etiqueta Blanca, Etiqueta Negra y cerámica personalizada', 'Mezcal de Oaxaca para los dos lados de la vida: Etiqueta Blanca por los que estamos, Etiqueta Negra por los que se adelantaron, y cerámica pintada a mano con tu mensaje.', body, '/', extra=schema)
+
+def product_schema(p, slug, pid=None):
+    from data import REVIEWS
+    d = {"@context": "https://schema.org", "@type": "Product", "name": f"Mezcal Los Muertos {p['name']}", "brand": {"@type": "Brand", "name": "Los Muertos Mezcal"}, "category": "Mezcal", "description": p['lead'], "countryOfOrigin": "MX", "url": f"{SITE}/{slug}"}
+    price = {'blanca': 1100, 'negra': 680, 'ceramica': 1650}.get(pid)
+    if price: d["offers"] = {"@type": "Offer", "price": price, "priceCurrency": "MXN", "availability": "https://schema.org/InStock", "url": f"{SITE}/{slug}"}
+    rs = [r for r in REVIEWS if r['pid'] == pid]
+    if rs:
+        d["aggregateRating"] = {"@type": "AggregateRating", "ratingValue": round(sum(r['stars'] for r in rs) / len(rs), 1), "reviewCount": len(rs)}
+        d["review"] = [{"@type": "Review", "author": {"@type": "Person", "name": r['name']}, "reviewRating": {"@type": "Rating", "ratingValue": r['stars'], "bestRating": 5}, "name": r['title'].strip('“”'), "reviewBody": r['text']} for r in rs]
+    return ld(d)
+
+PG = {'blanca': ('catrina-blanca', 'alzada'), 'negra': ('catrina-negra', 'playa')}
+
+def label_page(pid):
+    p = PRODUCTS[pid]; other = 'negra' if pid == 'blanca' else 'blanca'; o = PRODUCTS[other]
+    chips = ''.join(f'<span>{m}</span>' for m in p['moments'])
+    body = f'''<div class="wrap pp"><div class="vis {pid}" data-tilt>{svg.picado(14, 'vida' if pid == 'blanca' else 'muerte')}<div class="tl">{svg.bottle_img(pid)}</div></div>
+<div><a class="small ul dim" href="/#tienda">← Volver a la tienda</a><p style="margin:24px 0 10px"><span class="pill2">{AGAVE[pid][0]} · {AGAVE[pid][1]}</span></p><h1>{p['name']}</h1>{S.rating_line(pid)}<p class="hook">{p['hook']}</p><p class="tagl">{TAGLINE}</p>
+<div class="chips">{chips}</div>
+<div class="buyrow" style="margin-top:30px"><span class="price" data-price="{pid}"></span><div class="bb"><div class="qty"><button type="button" data-step="-1" data-target="#q" aria-label="Quitar una">−</button><span id="q">1</span><button type="button" data-step="1" data-target="#q" aria-label="Agregar una">+</button></div><button class="btn pri big" type="button" data-add="{pid}" data-qty-from="#q">Agregar al carrito</button></div></div>
+<p class="small dim" style="margin-top:12px">Pago seguro con Mercado Pago · Envíos a todo México</p>
+<p data-note-cata style="margin-top:22px"><span class="it gold" style="font-size:22px">Notas de cata. </span>{NOTES_CATA}</p><div class="specs" data-specs="{pid}">{''.join(f'<div><span>{a}</span><span>{b}</span></div>' for a, b in SPECS[pid])}</div>
+<details class="howto"><summary>Cómo se toma</summary><div class="ans"><p>{p['ritual']}</p></div></details><details class="howto"><summary>Para qué es</summary><div class="ans"><p>{p['lead']}</p></div></details>
+<div class="xsell"><a class="tile" data-spot href="/etiqueta-{other}"><span class="kick">También</span><span class="t">{o['name']} →</span><span class="dim small">{o['hook']}</span></a><a class="tile" data-spot href="/ceramica"><span class="kick">Edición especial</span><span class="t">Botella de cerámica personalizada →</span><span class="dim small">Pintada a mano, con dedicatoria.</span></a></div></div></div>
+<section class="blk" id="resenas" style="padding-top:0"><div class="wrap"><div class="pgal">{svg.photo(PG[pid][0], 'Mezcal Los Muertos ' + p['name'], 'pg rv')}{svg.photo(PG[pid][1], 'Mezcal Los Muertos ' + p['name'], 'pg rv')}</div>
+<div class="head" style="margin:56px 0 24px"><h2 class="h2">Reseñas <em>de {AGAVE[pid][0]}.</em></h2></div><div class="rcards">{''.join(S.review_card(r) for r in REVIEWS if r['pid'] == pid)}</div>
+<p style="margin-top:20px"><button class="btn sec" type="button" data-rev-open>Deja tu reseña</button></p></div>{S.review_form()}</section>
+<div class="sticky-buy"><span class="serif" style="font-size:24px">{p['short']}</span><button class="btn pri" type="button" data-add="{pid}" data-qty-from="#q">Agregar al carrito</button></div>'''
+    return shell(f'{p["name"]} · Los Muertos Mezcal', f'{p["name"]}: {p["hook"]} {p["lead"]}', body, f'/etiqueta-{pid}', show_bar=False, og=pid, extra=product_schema(p, f'etiqueta-{pid}', pid))
+
+def ceramic_page():
+    p = PRODUCTS['ceramica']
+    body = f'''<section class="wrap" style="padding:40px 0 24px" id="personaliza"><a class="small ul dim" href="/#tienda">← Volver a la tienda</a><div class="head c" style="margin:24px auto 32px"><h1 class="h2">Obsequia una botella única de cerámica, <em>pintada a mano y con tu propia dedicatoria.</em></h1><p class="intro">Pintada a mano: blanca con azul talavera o negra con blanco. Mismo precio, $1,650 MXN.</p></div>
+{S.personalizer(full=True)}{S.cer_gallery()}</section>
+<section class="blk" style="padding-top:48px"><div class="wrap"><ol class="steps three">
+<li class="step"><span class="num">01</span><h3>Escribes</h3><p>Color, nombre, frase y fecha.</p></li>
+<li class="step"><span class="num">02</span><h3>Te mandamos prueba</h3><p>Por WhatsApp. No pintamos sin tu sí.</p></li>
+<li class="step"><span class="num">03</span><h3>Se pinta y se envía</h3><p>A mano, bien empacada, a tu casa.</p></li></ol>
+<div class="help row" style="margin-top:16px"><div><p class="ht">¿No sabes qué escribir?</p><p class="dim small" style="margin:4px 0 0">Te damos ideas según para quién es.</p></div><a class="btn red" data-wa-help href="#" target="_blank" rel="noopener">Pedir ideas por WhatsApp</a></div></div></section>'''
+    return shell('Botella de cerámica personalizada · Los Muertos Mezcal', 'Botella de cerámica pintada a mano con dedicatoria: blanca con azul talavera o negra con blanco, con el nombre, la frase o la fecha que elijas. Te mandamos una prueba por WhatsApp antes de pintar.', body, '/ceramica', show_bar=False, og='ceramica', extra=product_schema(p, 'ceramica', 'ceramica'))
+
+def og(img):
+    return f'<meta property="og:image" content="{SITE}/assets/img/ph/{img}.webp">'
+
+def podcast_page():
+    body = S.evym().replace('class="evym red"', 'class="evym red full"', 1)
+    return shell('Entre Vivos y Muertos · El podcast de Los Muertos Mezcal', 'Entre Vivos y Muertos: el podcast de historias de miedo de México. Escúchalo, léelo y cuéntanos la tuya.', body, '/podcast', show_bar=False)
+
+def blog_index():
+    from blog import A
+    first, rest = A[0], A[1:]
+    feat = S.blog_card(first, 'bc feat')
+    cards = ''.join(S.blog_card(a, 'bc rv') for a in rest)
+    body = f'''<section class="wrap blogi"><div class="head c" style="margin:40px auto 36px"><p class="badge"><i></i>Blog de Los Muertos</p><h1 class="h2">Todo lo que querías saber <em>del mezcal.</em></h1><p class="intro">Cómo se hace, cómo se toma, qué maguey elegir y cómo se pone en la ofrenda. Sin rollo.</p></div>
+{feat}<div class="bgrid all">{cards}</div></section>'''
+    schema = ld({"@context": "https://schema.org", "@type": "Blog", "name": "Blog de Los Muertos Mezcal", "url": f"{SITE}/blog", "inLanguage": "es-MX",
+                 "blogPost": [{"@type": "BlogPosting", "headline": a['title'], "url": f"{SITE}/blog/{a['slug']}", "datePublished": a['date']} for a in A]})
+    return shell('Blog · Todo sobre el mezcal · Los Muertos Mezcal', 'Guías cortas sobre mezcal: cómo se hace, cómo tomarlo, Espadín vs. Cuishé, mezcal artesanal, grados, cocteles y mezcal en la ofrenda.', body, '/blog', show_bar=False, og='blog', extra=schema)
+
+def blog_article(a):
+    from blog import A
+    rel = [x for x in A if x['slug'] != a['slug']][:3]
+    body = f'''<article class="post"><header class="wrap narrow ph-h"><a class="small ul dim" href="/blog">← Blog</a><p class="kick" style="margin:22px 0 10px">{a['cat']} · {a['mins']} min de lectura</p><h1>{a['title']}</h1><p class="intro">{a['desc']}</p></header>
+<div class="wrap phero"><img src="/assets/img/ph/{a['img']}.webp" srcset="/assets/img/ph/t/{a['img']}.webp 720w, /assets/img/ph/{a['img']}.webp 1400w" sizes="(max-width:760px) 100vw, 1100px" alt="{a['title']}" fetchpriority="high" decoding="async"></div>
+<div class="wrap narrow pbody">{a['body']}</div></article>
+<section class="blk" style="padding-top:24px"><div class="wrap"><h2 class="h3" style="margin-bottom:18px">Sigue leyendo</h2><div class="bgrid">{''.join(S.blog_card(x) for x in rel)}</div></div></section>'''
+    schema = ld([{"@context": "https://schema.org", "@type": "Article", "headline": a['title'], "description": a['desc'], "image": f"{SITE}/assets/img/ph/{a['img']}.webp", "datePublished": a['date'], "dateModified": a['date'], "inLanguage": "es-MX",
+                  "author": {"@type": "Organization", "name": "Los Muertos Mezcal"}, "publisher": {"@type": "Organization", "name": "Los Muertos Mezcal", "logo": {"@type": "ImageObject", "url": SITE + "/assets/img/favicon.svg"}}, "mainEntityOfPage": f"{SITE}/blog/{a['slug']}"},
+                 {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Inicio", "item": SITE + "/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": SITE + "/blog"}, {"@type": "ListItem", "position": 3, "name": a['title']}]}])
+    return shell(f"{a['title']} · Los Muertos Mezcal", a['desc'], body, f"/blog/{a['slug']}", show_bar=False, extra=schema, og='b-' + a['slug'])
+
+def expedientes():
+    body = open(os.path.join(HERE, 'expedientes_body.html'), encoding='utf-8').read()
+    return shell('Expedientes · Cuenta tu historia de miedo · Los Muertos Mezcal', 'Cuéntanos tu historia paranormal. La mejor entra al archivo del podcast Entre Vivos y Muertos y gana una botella de Los Muertos Mezcal.', body, '/expedientes', show_bar=False, og='expedientes')
+
+def simple(path, title, inner, desc):
+    return shell(f'{title.replace("<em>", "").replace("</em>", "")} · Los Muertos Mezcal', desc, f'<div class="wrap legalp"><h1>{title}</h1>{inner}</div>', path, show_bar=False)
+
+PAGES = {
+    'index.html': home, 'etiqueta-blanca.html': lambda: label_page('blanca'), 'etiqueta-negra.html': lambda: label_page('negra'),
+    'ceramica.html': ceramic_page, 'expedientes.html': expedientes, 'blog.html': blog_index,
+    'gracias.html': lambda: simple('/gracias', 'Gracias, <em>compa.</em>', '<p id="st" style="font-size:20px">Tu pago quedó. Te llega la confirmación a tu correo y te avisamos cuando salga tu pedido. Si pediste cerámica, te escribimos por WhatsApp para confirmar tu mensaje antes de pintarla.</p><p class="it gold" style="font-size:30px">Que el primer trago sea para los que ya no están.</p><p><a class="btn pri big" href="/">Regresar al inicio</a></p><script>var s=new URLSearchParams(location.search).get("status");if(s==="approved"){try{localStorage.removeItem("lm_cart2")}catch(e){}}if(s==="pending")document.getElementById("st").textContent="Tu pago está pendiente. En cuanto Mercado Pago lo confirme, te avisamos.";if(s==="failure")document.getElementById("st").textContent="El pago no pasó. Tu carrito sigue guardado para que lo intentes otra vez.";</script>', 'Confirmación de compra.'),
+    'envios.html': lambda: simple('/envios', 'Envíos y <em>devoluciones</em>', '<h2>A dónde enviamos</h2><p>A todo México, por paquetería.</p><h2>Cuánto tarda</h2><p data-todo>Botellas: días hábiles por zona. Cerámica: tiempo de pintado más envío. Por definir.</p><h2>Cuánto cuesta</h2><p>Depende del código postal de destino. Si quieres saberlo antes de pagar, escríbenos y te lo confirmamos.</p><h2>Si algo llega roto</h2><p>Mándanos foto por WhatsApp en cuanto lo recibas y lo resolvemos contigo.</p><p data-todo>Plazo para reportarlo y forma de reposición: por definir.</p><p class="dim">Solo vendemos y entregamos a mayores de 18 años. Al recibir te pueden pedir identificación.</p>', 'Envíos y devoluciones de Los Muertos Mezcal.'),
+    'privacidad.html': lambda: simple('/privacidad', 'Aviso de <em>privacidad</em>', '<p>Usamos tu nombre, correo, teléfono, dirección y, si pides cerámica, el mensaje que escribes, solo para procesar tus pedidos, hacer envíos, avisarte si ganas el concurso Expedientes y, si te suscribes, mandarte novedades. No vendemos tus datos.</p><p data-todo>Texto completo conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares: lo debe redactar o revisar un abogado antes de publicar.</p>', 'Aviso de privacidad.'),
+    'bases.html': lambda: simple('/bases', 'Bases del <em>concurso</em>', '<ol style="line-height:1.9"><li>Participan personas mayores de 18 años con domicilio en México.</li><li>Se participa mandando una historia original desde la página Expedientes.</li><li>Al participar autorizas que tu historia se cuente en el podcast Entre Vivos y Muertos, con o sin tu nombre, como elijas.</li><li data-todo>Organizador, vigencia, criterio de selección, premio y entrega: por definir y revisar con un abogado.</li></ol>', 'Bases del concurso Expedientes.'),
+    '404.html': lambda: simple('/404', 'Esta página ya pasó <em>a mejor vida.</em>', '<p class="dim" style="font-size:20px">La buscamos hasta en el panteón y nada.</p><p><a class="btn pri big" href="/">Regresar al inicio</a></p>', 'Página no encontrada.'),
+}
+
+if __name__ == '__main__':
+    from blog import A as BLOG
+    for a in BLOG: PAGES[f"blog/{a['slug']}.html"] = (lambda a=a: blog_article(a))
+    os.makedirs(os.path.join(OUT, 'blog'), exist_ok=True)
+    for n, fn in PAGES.items():
+        open(os.path.join(OUT, n), 'w', encoding='utf-8').write(fn())
+    urls = ['/', '/etiqueta-blanca', '/etiqueta-negra', '/ceramica', '/blog'] + [f"/blog/{a['slug']}" for a in BLOG] + ['/expedientes', '/envios', '/privacidad', '/bases']
+    open(os.path.join(OUT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /gracias\n\n# Archivos para asistentes de IA\n# {SITE}/llms.txt\n# {SITE}/llms-full.txt\n\nSitemap: {SITE}/sitemap.xml\n')
+    open(os.path.join(OUT, 'manifest.webmanifest'), 'w', encoding='utf-8').write(json.dumps({
+        "name": "Los Muertos Mezcal", "short_name": "Los Muertos", "lang": "es-MX", "start_url": "/", "scope": "/", "display": "standalone",
+        "background_color": "#F4F1EC", "theme_color": "#F4F1EC", "description": "Mezcal artesanal de Oaxaca. Etiqueta Blanca, Etiqueta Negra y cerámica pintada a mano.",
+        "icons": [{"src": "/assets/img/icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png"},
+                  {"src": "/assets/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}, ensure_ascii=False))
+    open(os.path.join(OUT, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{SITE}{u}</loc></url>' for u in urls) + '</urlset>')
+    from data import FACTS, REVIEWS as RV
+    llms = f"""# Los Muertos Mezcal
+
+> Mezcal artesanal 100% oaxaqueño, hecho en familia. "Por los que ya no están, y por los que un día no estaremos." Honramos a la muerte y celebramos la vida. Con mezcal. Con orgullo.
+
+## Datos clave
+""" + '\n'.join(f'- **{k}:** {v}' for k, v in FACTS) + f"""
+
+## Productos
+- [Etiqueta Blanca, mezcal Cuishé]({SITE}/etiqueta-blanca): Agave Karwinski, 750 ml, 40% Alc. Vol., $1,100 MXN.
+- [Etiqueta Negra, mezcal Espadín]({SITE}/etiqueta-negra): Agave Angustifolia, 750 ml, 40% Alc. Vol., $680 MXN.
+- [Botella de cerámica personalizada]({SITE}/ceramica): pintada a mano con dedicatoria, $1,650 MXN.
+
+## Notas de cata
+Mezcal cristalino con aromas ahumados encargados de transmitir elegancia y valentía. Un sabor de textura suave y de peso ligero. Un mezcal con carácter.
+
+## Lo que dicen los clientes
+""" + '\n'.join(f'- {r["stars"]}/5, {r["name"]}: "{r["title"].strip("“”")}"' for r in RV) + f"""
+
+## Blog
+""" + '\n'.join(f"- [{a['title']}]({SITE}/blog/{a['slug']}): {a['desc']}" for a in BLOG) + f"""
+
+## Más
+- [Entre Vivos y Muertos](https://lavidadeuncreativo.com/entrevivosymuertos): el podcast de historias de miedo de México (@entrevivosymuertos666). [Cuenta tu historia]({SITE}/expedientes) y la mejor gana una botella.
+- [Botella de cerámica para eventos y empresas]({SITE}/ceramica#cotizar): paquetes de 20, 50, 100 o más botellas con logo o nombres, por cotización.
+- [Información completa para asistentes de IA]({SITE}/llms-full.txt)
+- [Envíos y devoluciones]({SITE}/envios)
+
+## Preguntas frecuentes
+""" + '\n'.join(f'- **{q}** {a}' for q, a in FAQ) + '\n'
+    open(os.path.join(OUT, 'llms.txt'), 'w', encoding='utf-8').write(llms)
+    # llms-full.txt: todo el contenido en texto plano (artículos completos, reseñas completas, cómo comprar)
+    import html as _h, re as _re
+    def plain(x):
+        x = _re.sub(r'<figure.*?</figure>', '', x, flags=_re.S); x = _re.sub(r'<div class="bcta">.*?</div></div>', '', x, flags=_re.S)
+        x = _re.sub(r'<h2>(.*?)</h2>', lambda m: '\n### ' + m.group(1) + '\n', x); x = _re.sub(r'<li>', '- ', x); x = _re.sub(r'</(p|li|ul)>', '\n', x)
+        x = _re.sub(r'<[^>]+>', '', x); return _re.sub(r'\n{3,}', '\n\n', _h.unescape(x)).strip()
+    full = llms + f"""
+
+## Cómo comprar
+1. Elige tu botella: Etiqueta Blanca (Cuishé, $1,100 MXN), Etiqueta Negra (Espadín, $680 MXN) o la botella de cerámica personalizada ($1,650 MXN).
+2. Agrégala al carrito. Para la cerámica escribe el nombre, una frase y una fecha, o sube tu logo a una tinta.
+3. Paga en Mercado Pago, en su página segura. La tienda nunca ve los datos de tu tarjeta.
+4. Envíos a todo México. Si algo llega roto, se manda una foto por WhatsApp y se resuelve.
+5. Para eventos o empresas hay paquetes de botellas de cerámica por cotización en {SITE}/ceramica#cotizar.
+En la página hay un asistente de compra (la Catrina) que guía paso a paso.
+
+## Reseñas completas
+""" + '\n\n'.join(f'{r["name"]} · {r["stars"]}/5 · {PRODUCTS[r["pid"]]["name"]}\n{r["title"].strip("“”")}\n{r["text"]}' for r in RV) + '\n\n## Artículos del blog completos\n' + '\n\n'.join(f"## {a['title']}\nURL: {SITE}/blog/{a['slug']}\n{a['desc']}\n\n{plain(a['body'])}" for a in BLOG) + '\n'
+    open(os.path.join(OUT, 'llms-full.txt'), 'w', encoding='utf-8').write(full)
+    print('built', len(PAGES))

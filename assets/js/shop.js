@@ -1,0 +1,149 @@
+/* shop: precios, fichas, carrito (con personalización de cerámica) y pago. */
+{
+  const { $, $$, get, set, esc, money, lock, LM, wa, track } = window.LMU;
+  const P = LM.products || {};
+
+  /* precios y fichas */
+  $$('[data-price]').forEach((el) => { const p = P[el.dataset.price]; if (p) el.textContent = p.price == null ? 'Precio por WhatsApp' : money(p.price); });
+  $$('[data-specs]').forEach((el) => { const p = P[el.dataset.specs]; const rows = p ? p.specs.filter((s) => s[1]) : []; if (rows.length) el.innerHTML = rows.map((s) => `<div><span>${esc(s[0])}</span><span>${esc(s[1])}</span></div>`).join(''); else el.remove(); });
+  $$('[data-note-cata]').forEach((el) => { const id = ($('[data-specs]') || {}).dataset?.specs || location.pathname.replace(/.*etiqueta-([a-z]+).*/, '$1'); const n = P[id] && P[id].notes; if (n) el.innerHTML = '<span class="it gold" style="font-size:22px">Notas de cata. </span>' + esc(n); else el.remove(); });
+  $$('[data-step]').forEach((b) => b.addEventListener('click', () => { const s = $(b.dataset.target); s.textContent = Math.max(1, Number(s.textContent) + Number(b.dataset.step)); }));
+
+  /* carrito: cada línea es {key, id, qty, custom} */
+  const drawer = $('#drawer'), scrim = $('#scrim');
+  let lines = get('lm_cart2', []).filter((l) => P[l.id]);
+  const save = () => { set('lm_cart2', lines); render(); };
+  const keyOf = (id, c) => id + (c ? '|' + [c.color, c.l1, c.l2, c.l3, c.nota].join('|') : '');
+  const add = (id, qty = 1, custom = null) => { const k = keyOf(id, custom); const l = lines.find((x) => x.key === k); if (l) l.qty = Math.min(24, l.qty + qty); else lines.push({ key: k, id, qty, custom }); save(); track('Agregar al carrito', { producto: id, cantidad: qty }); };
+  const count = () => lines.reduce((a, l) => a + l.qty, 0);
+  const openCart = () => { drawer.classList.add('open'); scrim.classList.add('open'); lock(true); };
+  window.LMU.cart = { add: (id, q = 1) => add(id, q), open: () => openCart(), count: () => lines.reduce((n, l) => n + l.qty, 0) };
+  const closeCart = () => { drawer.classList.remove('open'); scrim.classList.remove('open'); lock(false); };
+  const note = (m) => { const n = $('[data-note]', drawer); n.hidden = !m; n.textContent = m || ''; };
+  const mini = (color) => `<svg viewBox="40 10 140 400" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4"><rect x="96" y="20" width="28" height="32" rx="4"/><path d="M96 60h28v52c0 12 38 24 38 66v214c0 10-8 18-18 18H76c-10 0-18-8-18-18V178c0-42 38-54 38-66Z"/></g><rect x="66" y="206" width="88" height="152" fill="${color === 'negra' ? '#0A0A0A' : '#EFEAE0'}" stroke="currentColor" stroke-width="2"/><path d="M110 236a22 22 0 0 1 0 44Z" fill="#D91E18"/></svg>`;
+  const desc = (l) => l.custom ? `${l.custom.color === 'negra' ? 'Negra con blanco' : 'Blanca con azul'} · “${esc(l.custom.l1)}”${l.custom.l2 ? ' · ' + esc(l.custom.l2) : ''}${l.custom.l3 ? ' · ' + esc(l.custom.l3) : ''}` : esc(P[l.id].sub || '');
+  const render = () => {
+    $$('[data-count]').forEach((el) => el.textContent = count());
+    if (!drawer) return;
+    const box = $('.items', drawer);
+    box.innerHTML = lines.length ? lines.map((l, i) => `<div class="it">${mini(l.custom ? l.custom.color : P[l.id].color)}<div style="flex:1"><p class="serif" style="font-size:26px;margin:0;line-height:1.05">${esc(P[l.id].name)}</p><p class="dim" style="margin:6px 0 10px;font-size:14px">${desc(l)}</p><div class="qty"><button type="button" aria-label="Quitar una" data-i="${i}" data-d="-1">−</button><span>${l.qty}</span><button type="button" aria-label="Agregar una" data-i="${i}" data-d="1">+</button></div></div><span class="mono" style="color:var(--fg)">${P[l.id].price == null ? '' : money(P[l.id].price * l.qty)}</span></div>`).join('')
+      : '<p class="empty-c">Tu carrito está vacío.</p><p class="dim">Agrega una botella o una cerámica para empezar.</p>';
+    $$('[data-i]', box).forEach((b) => b.addEventListener('click', () => { const l = lines[Number(b.dataset.i)]; l.qty += Number(b.dataset.d); if (l.qty <= 0) lines.splice(Number(b.dataset.i), 1); save(); }));
+    const priced = lines.length && lines.every((l) => P[l.id].price != null);
+    const sub = priced ? lines.reduce((s, l) => s + P[l.id].price * l.qty, 0) : 0, code = get('lm_code', ''), pct = CODES[code] || 0, disc = Math.round(sub * pct) / 100;
+    const dr = $('[data-disc-row]', drawer); dr.hidden = !(pct && sub); if (pct && sub) { $('[data-disc]', drawer).textContent = '−' + money(disc); $('[data-code-name]', drawer).textContent = code + ' (' + pct + '%)'; }
+    $('[data-code-form]', drawer).hidden = !!pct || !lines.length;
+    $('[data-sub]', drawer).textContent = !lines.length ? '$0' : priced ? money(sub - disc) : 'Por confirmar';
+    $('[data-pay]', drawer).disabled = !lines.length; $('[data-wa]', drawer).hidden = !lines.length;
+  };
+  $$('[data-cart]').forEach((b) => b.addEventListener('click', openCart));
+  $$('[data-close-cart]').forEach((b) => b.addEventListener('click', closeCart));
+  scrim && scrim.addEventListener('click', closeCart);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawer.classList.contains('open')) closeCart(); });
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-add]'); if (!b) return; const q = Number((b.dataset.qtyFrom && ($(b.dataset.qtyFrom) || {}).textContent) || 1); add(b.dataset.add, q); note(''); openCart(); });
+
+  if (drawer) {
+    $('[data-wa]', drawer).addEventListener('click', (e) => {
+      const u = wa('Quihubo, quiero pedir Los Muertos Mezcal:\n' + lines.map((l) => `- ${l.qty} × ${P[l.id].name}${l.custom ? ` (${l.custom.color}, "${l.custom.l1}"${l.custom.l2 ? ', ' + l.custom.l2 : ''}${l.custom.l3 ? ', ' + l.custom.l3 : ''})` : ''}`).join('\n'));
+      if (!u) { e.preventDefault(); note('Todavía no configuramos el WhatsApp de la tienda.'); } else e.currentTarget.href = u;
+    });
+    $('[data-pay]', drawer).addEventListener('click', async (e) => {
+      const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Preparando tu pago…';
+      try {
+        const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: get('lm_code', ''), items: lines.map((l) => ({ id: l.id, qty: l.qty, custom: l.custom })) }) });
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j.url) { track('Ir a pagar', { piezas: lines.reduce((n, l) => n + l.qty, 0) }); location.href = j.url; return; }
+        note(j.error || 'No pudimos abrir el pago. Inténtalo otra vez o pídelo por WhatsApp.');
+      } catch (err) { note('No pudimos conectar con el pago. Inténtalo otra vez o pídelo por WhatsApp.'); }
+      btn.disabled = false; btn.textContent = 'Pagar con Mercado Pago';
+    });
+  }
+  /* códigos de descuento (el servidor los vuelve a validar al cobrar) */
+  const CODES = { BIENVENIDO10: 10 };
+  if (drawer) {
+    $('[data-code-form]', drawer).addEventListener('submit', (e) => { e.preventDefault(); const v = e.currentTarget.code.value.trim().toUpperCase(); if (CODES[v]) { set('lm_code', v); note(''); render(); } else note('Ese código no existe o ya no está activo.'); });
+    $('[data-code-rm]', drawer).addEventListener('click', () => { set('lm_code', ''); render(); });
+  }
+  addEventListener('lm:code', render);
+  render();
+
+  /* personalizador de cerámica: vista previa en vivo, en 3D si el navegador puede */
+  const BASE_URL = (document.currentScript && document.currentScript.src) || location.href;
+  $$('[data-pz]').forEach((pz) => {
+    const f = $('form', pz), err = $('[data-pz-err]', pz);
+    const t = (k) => $(`[data-v="${k}"]`, pz);
+    const def = { l1: 'Tu nombre', l2: 'Tu dedicatoria', l3: String(new Date().getFullYear()) };
+    let api = null, mod = null, raw = null;
+    const mode = () => (f.mode && f.mode.value) || 'texto';
+    const upd = () => {
+      const color = f.color.value, m = mode();
+      pz.dataset.color = color; pz.dataset.mode = m; const cn = $('[data-pz-colorname]', pz); if (cn) cn.textContent = color === 'negra' ? 'Negra con blanco' : 'Blanca con azul';
+      ['l1', 'l2', 'l3'].forEach((k) => { const v = f[k].value.trim(); t(k).textContent = v || def[k]; t(k).style.opacity = v ? 1 : .45; const c = $(`[data-cnt="${k}"]`, pz); if (c) c.textContent = `${f[k].value.length}/${f[k].maxLength}`; });
+      const l1 = f.l1.value.trim().length; t('l1').setAttribute('font-size', l1 > 16 ? 19 : l1 > 11 ? 22 : 26);
+      $$('[data-only]', pz).forEach((b) => { b.hidden = b.dataset.only !== m; });
+      if (api) api.set({ color, mode: m, l1: f.l1.value.trim(), l2: f.l2.value.trim(), l3: f.l3.value.trim(), logo: m === 'logo' && raw && mod ? mod.inkify(raw, color === 'negra' ? '#ECE7DE' : '#16298A') : null });
+    };
+    f.addEventListener('input', upd); f.addEventListener('change', upd);
+    const file = $('[data-logo-file]', pz);
+    if (file) file.addEventListener('change', () => {
+      const fl = file.files && file.files[0]; if (!fl) return;
+      if (fl.size > 5e6) { err.hidden = false; err.textContent = 'Tu logo pesa mucho. Usa uno de menos de 5 MB.'; return; }
+      const img = new Image(); img.onload = () => { raw = img; err.hidden = true; const nm = $('[data-logo-name]', pz); if (nm) nm.textContent = fl.name; upd(); api && api.face('front'); }; img.src = URL.createObjectURL(fl);
+    });
+    const box = $('[data-3d]', pz);
+    /* El 3D pesa (librería de ~690 KB y mucho trabajo del procesador). Se carga solo cuando la sección se acerca
+       a la pantalla, o cuando la persona toca la vista previa. Mientras, se ve la ilustración ligera. */
+    let started = false;
+    const load3d = () => {
+      if (started || !box) return; started = true; pz.classList.add('loading3d');
+      import(new URL('flask3d.js', BASE_URL).href).then((m) => { mod = m; return m.mount(box); }).then((a) => { api = a; pz.classList.add('has3d'); pz.classList.remove('loading3d'); upd(); })
+        .catch(() => { pz.classList.add('no3d'); pz.classList.remove('loading3d'); });
+    };
+    const idle = (fn) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 1200 }) : setTimeout(fn, 200));
+    if (box) {
+      const io3 = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io3.disconnect(); idle(load3d); } }, { rootMargin: '0px 0px 150px 0px', threshold: 0.12 });
+      const arm = () => io3.observe(pz);
+      /* no competir con el preloader ni el filtro de edad */
+      const ready = () => !document.getElementById('ldr') && !(document.getElementById('gate') && !document.getElementById('gate').hidden);
+      if (ready()) arm(); else { const t = setInterval(() => { if (ready()) { clearInterval(t); arm(); } }, 400); }
+      ['pointerdown', 'focusin'].forEach((ev) => pz.addEventListener(ev, load3d, { once: true, passive: true }));
+    }
+    $$('[data-face]', pz).forEach((b) => b.addEventListener('click', () => api && api.face(b.dataset.face)));
+    upd();
+    /* pestañas: una botella / paquete para eventos */
+    const tabs = $$('[data-pz-tab]', pz.parentElement), q = $('[data-quote]', pz), qok = $('[data-q-ok]', pz), qerr = $('[data-q-err]', pz);
+    const setTab = (v) => { pz.dataset.tab = v; tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.pzTab === v))); f.hidden = v !== 'uno'; if (q) q.hidden = v !== 'evento'; if (qok) qok.hidden = true; };
+    tabs.forEach((b) => b.addEventListener('click', () => setTab(b.dataset.pzTab)));
+    if (location.hash === '#cotizar') setTab('evento');
+    if (q) {
+      q.addEventListener('change', (e) => { if (e.target.name === 'qcolor') { f.color.value = e.target.value === 'negra' ? 'negra' : 'blanca'; upd(); } });
+      q.addEventListener('submit', async (e) => {
+        e.preventDefault(); qerr.hidden = true;
+        const d = Object.fromEntries(new FormData(q).entries());
+        if (!d.name.trim()) { qerr.hidden = false; qerr.textContent = 'Escribe tu nombre.'; q.elements['name'].focus(); return; }
+        if ((d.phone || '').replace(/\D/g, '').length < 10) { qerr.hidden = false; qerr.textContent = 'Escribe tu WhatsApp a 10 dígitos para mandarte la cotización.'; q.elements['phone'].focus(); return; }
+        const btn = $('button[type=submit]', q); btn.disabled = true;
+        try {
+          const r = await fetch('/api/cotizacion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(j.error || 'x');
+          q.hidden = true; qok.hidden = false; q.reset();
+        } catch (er) {
+          const wa = window.LM && LM.whatsapp;
+          qerr.hidden = false;
+          qerr.textContent = wa ? 'No pudimos mandarla desde aquí. Te abrimos WhatsApp con tu solicitud lista.' : 'No pudimos mandar tu solicitud en este momento. Intenta de nuevo en unos minutos.';
+          if (wa) open(`https://wa.me/${wa}?text=${encodeURIComponent(`Hola, quiero cotizar ${d.qty} botellas de cerámica (${d.qcolor}, ${d.qmode}) para ${d.occ}${d.date ? ' el ' + d.date : ''}. Soy ${d.name}${d.company ? ' de ' + d.company : ''}. ${d.msg || ''}`)}`, '_blank', 'noopener');
+        } finally { btn.disabled = false; }
+      });
+      if (qok) $('[data-q-again]', qok).addEventListener('click', () => setTab('evento'));
+    }
+    f.addEventListener('submit', (e) => {
+      e.preventDefault(); const m = mode();
+      if (m === 'texto' && !f.l1.value.trim()) { err.hidden = false; err.textContent = 'Escribe al menos un nombre o una palabra principal.'; f.l1.focus(); return; }
+      if (m === 'logo' && !raw) { err.hidden = false; err.textContent = 'Sube tu logo para verlo en la botella.'; return; }
+      err.hidden = true;
+      add('ceramica', 1, { color: f.color.value, l1: m === 'logo' ? 'Con tu logo (1 tinta)' : f.l1.value.trim(), l2: f.l2.value.trim(), l3: m === 'logo' ? '' : f.l3.value.trim(), nota: (m === 'logo' ? 'Logo: te lo pedimos en alta por WhatsApp. ' : '') + (f.nota ? f.nota.value.trim() : '') });
+      openCart();
+    });
+  });
+}
