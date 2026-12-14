@@ -74,7 +74,7 @@ def footer():
 <details class="facts wrap"><summary><span class="mono">Los Muertos Mezcal en pocas palabras</span><i aria-hidden="true">+</i></summary><dl>{''.join(f'<div><dt>{k}</dt><dd>{v}</dd></div>' for k, v in FACTS)}</dl></details></footer>'''
 
 # Muestra el filtro de edad en cuanto llega el HTML, sin esperar a que cargue el JavaScript (la página se siente más rápida).
-GATE_NOW = "<script>try{if(sessionStorage.getItem('lm_age_s')!=='1'&&!(Number(localStorage.getItem('lm_age_until')||0)>Date.now())){var g=document.getElementById('gate');if(g){g.hidden=false;g.classList.add('show');document.body.style.overflow='hidden';}}}catch(e){}</script>"
+GATE_NOW = "<script>try{if(!/^\\/gracias(\\.html)?$/.test(location.pathname)&&sessionStorage.getItem('lm_age_s')!=='1'&&!(Number(localStorage.getItem('lm_age_until')||0)>Date.now())){var g=document.getElementById('gate');if(g){g.hidden=false;g.classList.add('show');document.body.style.overflow='hidden';}}}catch(e){}</script>"
 
 SCRIPTS = ''.join(f'<script src="/assets/js/{n}.js?v={V}" defer></script>' for n in ('config', 'core', 'fx', 'shop', 'forms', 'asst'))
 

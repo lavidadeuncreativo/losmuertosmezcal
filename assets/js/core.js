@@ -41,7 +41,8 @@ window.LMU = (() => {
   const enter = () => $$('[data-enter]').forEach((el) => requestAnimationFrame(() => el.classList.add('entered')));
   const gate = $('#gate');
   /* edad con fecha de nacimiento: se pregunta una vez por visita, o 30 días si eligen "Recordarme" */
-  const ok = () => { try { if (sessionStorage.getItem('lm_age_s') === '1') return true; const t = Number(localStorage.getItem('lm_age_until') || 0); return t > Date.now(); } catch (e) { return false; } };
+  /* quien regresa de pagar ya confirmó su edad en la página de pago: en /gracias no se vuelve a preguntar */
+  const ok = () => { try { if (/^\/gracias(\.html)?$/.test(location.pathname)) return true; if (sessionStorage.getItem('lm_age_s') === '1') return true; const t = Number(localStorage.getItem('lm_age_until') || 0); return t > Date.now(); } catch (e) { return false; } };
   /* cortinilla de entrada: una vez por visita */
   const ldr = $('#ldr');
   const afterLoader = (fn) => { if (!ldr || !document.body.contains(ldr)) return fn(); ldr.addEventListener('lm:done', fn, { once: true }); };
