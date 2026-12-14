@@ -44,7 +44,33 @@
       $('[data-free-t]', fb).textContent = left ? `Te faltan ${money(left)} para tu envío gratis.` : 'Tu envío es gratis.';
       $('[data-free-b]', fb).style.width = Math.min(100, (net / ff) * 100) + '%';
     } else if (fb) fb.hidden = true;
-    $('[data-pay]', drawer).disabled = !lines.length; $('[data-wa]', drawer).hidden = !lines.length;
+    /* envío por código postal (tabla por estado en el servidor) */
+    const cq = $('[data-cpq]', drawer); if (cq) cq.hidden = !lines.length;
+    const sq = shipQ && shipQ.key === shipKey() ? shipQ : null, srow = $('[data-ship-row]', drawer);
+    if (srow) {
+      srow.hidden = !(lines.length && sq && sq.ok && !sq.blocked);
+      if (!srow.hidden) $('[data-ship]', drawer).textContent = sq.free ? 'Gratis' : sq.cost > 0 ? money(sq.cost) : 'Por confirmar';
+      if (lines.length && priced && sq && sq.cost > 0 && !sq.free) $('[data-sub]', drawer).textContent = money(sub - disc + sq.cost);
+    }
+    $('[data-pay]', drawer).disabled = !lines.length || !!(sq && sq.blocked); $('[data-wa]', drawer).hidden = !lines.length;
+    if (lines.length && get('lm_cp', '') && !sq && shipTried !== shipKey()) quoteShip();
+  };
+  /* ---- envío: se cotiza con el CP y el contenido del carrito ---- */
+  let shipQ = null, shipBusy = false, shipTried = '';
+  const shipKey = () => get('lm_cp', '') + '|' + lines.map((l) => l.id + 'x' + l.qty).join(',') + '|' + get('lm_code', '');
+  const quoteShip = async () => {
+    const cp = String(get('lm_cp', '')).replace(/\D/g, ''), out = drawer && $('[data-cp-out]', drawer);
+    if (!out || cp.length !== 5 || shipBusy) return;
+    shipBusy = true; out.className = 'cpq-o'; out.textContent = 'Calculando…';
+    const key = shipKey(); shipTried = key;
+    try {
+      const r = await fetch('/api/envio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cp, items: lines.map((l) => ({ id: l.id, qty: l.qty })), code: get('lm_code', '') }) });
+      const j = await r.json().catch(() => ({}));
+      shipQ = Object.assign({ key }, j);
+      out.textContent = j.message || j.error || 'No pudimos calcular el envío.';
+      out.className = 'cpq-o' + (j.blocked ? ' bad' : j.ok ? ' good' : ' bad');
+    } catch (e) { shipQ = null; out.textContent = 'No pudimos calcular el envío. Puedes continuar y te lo confirmamos.'; }
+    shipBusy = false; render();
   };
   $$('[data-cart]').forEach((b) => b.addEventListener('click', openCart));
   $$('[data-close-cart]').forEach((b) => b.addEventListener('click', closeCart));
@@ -58,15 +84,26 @@
       if (!u) { e.preventDefault(); note('Todavía no configuramos el WhatsApp de la tienda.'); } else e.currentTarget.href = u;
     });
     $('[data-pay]', drawer).addEventListener('click', async (e) => {
+      const cpv = String(get('lm_cp', '')).replace(/\D/g, '');
+      if (cpv.length !== 5) { const i = $('[data-cp]', drawer); note('Escribe tu código postal para calcular el envío.'); if (i) i.focus(); return; }
+      if (shipQ && shipQ.blocked) { note(shipQ.message); return; }
       const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Preparando tu pago…';
       try {
-        const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: get('lm_code', ''), items: lines.map((l) => ({ id: l.id, qty: l.qty, custom: l.custom })) }) });
+        const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: get('lm_code', ''), cp: get('lm_cp', ''), items: lines.map((l) => ({ id: l.id, qty: l.qty, custom: l.custom })) }) });
         const j = await res.json().catch(() => ({}));
         if (res.ok && j.url) { track('Ir a pagar', { piezas: lines.reduce((n, l) => n + l.qty, 0) }); location.href = j.url; return; }
         note(j.error || 'No pudimos abrir el pago. Inténtalo otra vez o pídelo por WhatsApp.');
       } catch (err) { note('No pudimos conectar con el pago. Inténtalo otra vez o pídelo por WhatsApp.'); }
       btn.disabled = false; btn.textContent = 'Ir a pagar';
     });
+  }
+  if (drawer && $('[data-cp]', drawer)) {
+    const inp = $('[data-cp]', drawer);
+    inp.value = get('lm_cp', '');
+    const go = () => { const v = inp.value.replace(/\D/g, '').slice(0, 5); if (v !== inp.value) inp.value = v; if (v.length !== 5) { $('[data-cp-out]', drawer).className = 'cpq-o bad'; $('[data-cp-out]', drawer).textContent = 'Escribe tu código postal de 5 dígitos.'; return; } set('lm_cp', v); shipQ = null; quoteShip(); };
+    inp.addEventListener('input', () => { const c = inp.value.replace(/\D/g, '').slice(0, 5); if (c !== inp.value) inp.value = c; if (inp.value.length === 5 && inp.value !== get('lm_cp', '')) go(); });
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+    $('[data-cp-go]', drawer).addEventListener('click', go);
   }
   /* códigos de descuento (el servidor los vuelve a validar al cobrar) */
   const CODES = { BIENVENIDO10: 10 };
@@ -76,6 +113,20 @@
   }
   addEventListener('lm:code', render);
   render();
+  /* simulador de envío en la página de envíos */
+  $$('[data-ship-sim]').forEach((f) => f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const out = $('[data-ss-out]', f), cp = f.cp.value.replace(/\D/g, '').slice(0, 5), [id, qty] = f.p.value.split(':');
+    if (cp.length !== 5) { out.className = 'ssim-o bad'; out.textContent = 'Escribe un código postal de 5 dígitos.'; f.cp.focus(); return; }
+    out.className = 'ssim-o'; out.textContent = 'Calculando…';
+    try {
+      const r = await fetch('/api/envio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cp, items: [{ id, qty: Number(qty) }] }) });
+      const j = await r.json().catch(() => ({}));
+      out.className = 'ssim-o ' + (j.ok && !j.blocked ? 'good' : 'bad');
+      out.textContent = (j.message || j.error || 'No pudimos calcularlo.') + (j.ok && !j.blocked && j.left > 0 ? ` Agrega ${money(j.left)} más y te sale gratis.` : '');
+      if (j.ok) set('lm_cp', cp);
+    } catch (er) { out.className = 'ssim-o bad'; out.textContent = 'No pudimos calcularlo en este momento. Escríbenos y te lo confirmamos.'; }
+  }));
 
   /* personalizador de cerámica: vista previa en vivo, en 3D si el navegador puede */
   const BASE_URL = (document.currentScript && document.currentScript.src) || location.href;

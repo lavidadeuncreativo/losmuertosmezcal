@@ -1282,3 +1282,21 @@ img[src*="/catrinas."]{object-position:50% 12%!important}
 .fship i{display:block;height:6px;border-radius:6px;background:var(--line);overflow:hidden}
 .fship b{display:block;height:100%;width:0;background:var(--red);border-radius:6px;transition:width .5s var(--o)}
 .fship.ok b{background:#3BA55C}.fship.ok p{color:#2E8A4B;font-weight:500}
+
+/* v23 · envío por código postal: carrito y simulador */
+.code button{flex:none}
+.cpq{display:grid;gap:6px}.cpq[hidden]{display:none}
+.cpq label{font-size:13px;color:var(--fg2)}
+.cpq-r{display:flex;gap:6px}
+.cpq-r input{flex:1;min-width:0;height:40px;border-radius:999px;border:1.5px solid var(--line2);background:transparent;color:var(--fg);font:inherit;font-size:15px;padding:0 14px;letter-spacing:.08em}
+.cpq-r button{flex:none}
+.cpq-o,.ssim-o{margin:0;font-size:14px;min-height:1.2em;color:var(--fg2)}
+.cpq-o.good,.ssim-o.good{color:#2E8A4B}.cpq-o.bad,.ssim-o.bad{color:var(--red)}
+.ssim{margin:10px 0 40px;padding:clamp(20px,3vw,32px);border-radius:24px;background:var(--bg2);border:1px solid var(--line);display:grid;gap:10px}
+.ssim h2{margin:0}
+.ssim-r{display:grid;grid-template-columns:1fr 1.3fr auto;gap:8px}
+.ssim-r input,.ssim-r select{height:48px;border-radius:14px;border:1.5px solid var(--line2);background:var(--bg);color:var(--fg);font:inherit;font-size:16px;padding:0 14px;min-width:0}
+.ssim-o{font-size:17px;font-weight:500}
+@media (max-width:560px){.ssim-r{grid-template-columns:1fr}}
+.drawer .df .code .btn,.drawer .df .cpq-r .btn{width:auto;flex:none;padding:0 16px;height:40px}
+.drawer .df .code input,.drawer .df .cpq-r input{flex:1 1 auto;width:auto}

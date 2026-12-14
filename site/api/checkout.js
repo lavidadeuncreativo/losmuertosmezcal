@@ -3,6 +3,7 @@
    (OXXO queda apagado a propósito; para cambiarlo, edita payment_method_types). */
 const { CATALOG, LIMITS, json, supa, clean, guard } = require('./_lib');
 const { stripe } = require('./_stripe');
+const { quote } = require('./_envios');
 
 const lineItems = (body) => {
   const raw = (Array.isArray(body.items) ? body.items : []).filter((i) => CATALOG[i.id] && Number(i.qty) > 0).slice(0, 20);
@@ -26,15 +27,17 @@ const lineItems = (body) => {
   return { lines, customErr, pct, code };
 };
 
-const viaStripe = async (req, res, site, ref, lines, pct, code) => {
-  /* Envío: gratis desde SHIPPING_FREE_FROM (por defecto $1,250). Abajo de eso, el costo lo da la paquetería
-     (Tresguerras, desde el origen interno); mientras no esté conectada la cotización automática, se cobra SHIPPING_MXN
-     si existe, o se confirma con el cliente antes de enviar. */
+const viaStripe = async (req, res, site, ref, lines, pct, code, cp) => {
+  /* Envío: tabla por estado (api/_envios.js) con el código postal que la persona puso en el carrito.
+     Gratis desde SHIPPING_FREE_FROM; estados bloqueados no pueden pagar en línea; si no hay precio, se confirma después. */
   const subtotal = lines.reduce((s, l) => s + l.unit_price * l.quantity, 0);
-  const freeFrom = Number(process.env.SHIPPING_FREE_FROM || 1250), flat = Number(process.env.SHIPPING_MXN || 0);
+  const bottles = lines.reduce((n, l) => n + l.quantity, 0);
+  const q = quote({ cp: cp, subtotal, bottles });
+  if (q.ok && q.blocked) return json(res, 400, { error: q.message, blocked: true });
+  const freeFrom = q.freeFrom || Number(process.env.SHIPPING_FREE_FROM || 1250);
   const isFree = subtotal >= freeFrom;
-  const shipCost = isFree ? 0 : flat;
-  const shipOption = isFree || flat > 0;
+  const shipCost = isFree ? 0 : (q.ok && q.cost > 0 ? q.cost : 0);
+  const shipOption = isFree || shipCost > 0;
   const body = {
     mode: 'payment', locale: 'es-419', client_reference_id: ref,
     success_url: `${site}/gracias?status=approved&session_id={CHECKOUT_SESSION_ID}`,
@@ -43,16 +46,16 @@ const viaStripe = async (req, res, site, ref, lines, pct, code) => {
     shipping_address_collection: { allowed_countries: ['MX'] },
     phone_number_collection: { enabled: true },
     billing_address_collection: 'auto',
-    shipping_options: shipOption ? [{ shipping_rate_data: { type: 'fixed_amount', display_name: isFree ? 'Envío gratis' : 'Envío por paquetería', fixed_amount: { amount: Math.round(shipCost * 100), currency: 'mxn' } } }] : undefined,
+    shipping_options: shipOption ? [{ shipping_rate_data: { type: 'fixed_amount', display_name: isFree ? 'Envío gratis' : `Envío por paquetería a ${q.state}`, fixed_amount: { amount: Math.round(shipCost * 100), currency: 'mxn' } } }] : undefined,
     payment_method_types: ['card'],
-    custom_text: { submit: { message: 'Solo vendemos a mayores de edad. Al pagar confirmas que tienes 18 años o más.' }, shipping_address: { message: isFree ? 'Tu envío es gratis. Enviamos a todo México por paquetería.' : (flat > 0 ? `Enviamos a todo México por paquetería. Envío gratis en compras desde $${freeFrom.toLocaleString('es-MX')}.` : `Enviamos a todo México por paquetería. El costo de envío depende de tu código postal y te lo confirmamos antes de enviar. Gratis en compras desde $${freeFrom.toLocaleString('es-MX')}.`) } },
+    custom_text: { submit: { message: 'Solo vendemos a mayores de edad. Al pagar confirmas que tienes 18 años o más.' }, shipping_address: { message: isFree ? 'Tu envío es gratis. Enviamos a todo México por paquetería.' : (shipCost > 0 ? `El envío se calculó para el código postal ${q.cp}. Usa una dirección con ese código postal.` : `Enviamos a todo México por paquetería. El costo de envío depende de tu código postal y te lo confirmamos antes de enviar. Gratis en compras desde $${freeFrom.toLocaleString('es-MX')}.`) } },
     /* lo que va pintado en cada cerámica queda visible en el pago dentro de Stripe, aunque la base de datos no esté conectada */
-    metadata: Object.assign({ reference: ref, discount: pct ? code : '' }, ...lines.filter((l) => l.custom).map((l, k) => ({ [`ceramica_${k + 1}`]: [l.custom.color, l.custom.l1, l.custom.l2, l.custom.l3, l.custom.nota].filter(Boolean).join(' | ').slice(0, 480) }))),
+    metadata: Object.assign({ reference: ref, discount: pct ? code : '', cp_cotizado: q.ok ? q.cp : '', envio: String(shipCost) }, ...lines.filter((l) => l.custom).map((l, k) => ({ [`ceramica_${k + 1}`]: [l.custom.color, l.custom.l1, l.custom.l2, l.custom.l3, l.custom.nota].filter(Boolean).join(' | ').slice(0, 480) }))),
     payment_intent_data: { metadata: { reference: ref }, description: `Pedido ${ref}` }
   };
   const r = await stripe('checkout/sessions', { method: 'POST', body });
   if (!r.ok || !r.data.url) { console.error('stripe', r.status, JSON.stringify(r.data.error || {}).slice(0, 300)); return json(res, 502, { error: 'El pago no respondió. Intenta de nuevo en un momento.' }); }
-  await supa('orders', { reference: ref, status: 'pendiente_pago', items: lines, discount_code: pct ? code : null, channel: 'web', stripe_session_id: r.data.id, total: subtotal + shipCost }).catch(() => {});
+  await supa('orders', { reference: ref, status: 'pendiente_pago', items: lines, discount_code: pct ? code : null, channel: 'web', stripe_session_id: r.data.id, total: subtotal + shipCost, shipping_cost: shipCost }).catch(() => {});
   return json(res, 200, { url: r.data.url, reference: ref });
 };
 
@@ -81,7 +84,8 @@ module.exports = async (req, res) => {
   if (lines.some((l) => !(l.unit_price > 0))) return json(res, 503, { error: 'Falta configurar el precio de un producto. Pide por WhatsApp mientras.' });
   const site = process.env.SITE_URL || `https://${req.headers.host}`;
   const ref = 'LM-' + Date.now().toString(36).toUpperCase() + crypto_suffix();
-  return useStripe ? viaStripe(req, res, site, ref, lines, pct, code) : viaMercadoPago(req, res, site, ref, lines, pct, code);
+  const cp = String(body.cp || '').replace(/\D/g, '').slice(0, 5);
+  return useStripe ? viaStripe(req, res, site, ref, lines, pct, code, cp) : viaMercadoPago(req, res, site, ref, lines, pct, code);
 };
 
 function crypto_suffix() { return require('crypto').randomBytes(2).toString('hex').toUpperCase(); }

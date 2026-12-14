@@ -1,0 +1,14 @@
+/* Simulador de envío: el carrito y la página de envíos preguntan aquí con el código postal.
+   El cálculo real se vuelve a hacer en /api/checkout con los precios del servidor. */
+const { CATALOG, json, guard } = require('./_lib');
+const { quote } = require('./_envios');
+
+module.exports = async (req, res) => {
+  const b = await guard(req, res, { max: 40, name: 'envio' });
+  if (!b) return;
+  const items = (Array.isArray(b.items) ? b.items : []).filter((i) => CATALOG[i.id] && Number(i.qty) > 0).slice(0, 20);
+  const bottles = items.reduce((n, i) => n + Math.min(24, Math.floor(Number(i.qty))), 0) || 1;
+  const subtotal = items.length ? items.reduce((s, i) => s + Number(process.env[CATALOG[i.id].env] || CATALOG[i.id].price) * Math.min(24, Math.floor(Number(i.qty))), 0) : Number(b.subtotal || 0);
+  const q = quote({ cp: b.cp, subtotal, bottles });
+  return json(res, q.ok ? 200 : 400, q);
+};

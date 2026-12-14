@@ -40,6 +40,9 @@ module.exports = async (req, res) => {
     shipping_address: sd.address ? { nombre: sd.name || cd.name || '', ...sd.address } : undefined,
     paid_at: status === 'nuevo' ? new Date((ev.created || Date.now() / 1000) * 1000).toISOString() : undefined
   };
+  /* si cobramos envío para un CP y la dirección final tiene otro, se marca para revisarlo antes de enviar */
+  const cpq = s.metadata && s.metadata.cp_cotizado, cpr = sd.address && sd.address.postal_code;
+  if (cpq && cpr && String(cpr).replace(/\D/g, '') !== cpq && Number((s.metadata || {}).envio || 0) > 0) patch.notes = `Revisar envío: se cotizó para CP ${cpq} y la dirección tiene CP ${cpr}.`;
   Object.keys(patch).forEach((k) => patch[k] === undefined && delete patch[k]);
   const r = await fetch(`${url}/rest/v1/orders?reference=eq.${encodeURIComponent(ref)}`, {
     method: 'PATCH', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(patch)
