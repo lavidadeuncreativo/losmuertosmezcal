@@ -13,11 +13,12 @@ const lineItems = (body) => {
     let custom = null;
     if (c.custom) {
       const k = i.custom || {};
-      custom = { color: k.color === 'negra' ? 'negra' : 'blanca', l1: clean(k.l1, LIMITS.l1), l2: clean(k.l2, LIMITS.l2), l3: clean(k.l3, LIMITS.l3), nota: clean(k.nota, LIMITS.nota) };
+      custom = { mezcal: k.mezcal === 'cuishe' ? 'cuishe' : 'espadin', color: k.color === 'negra' ? 'negra' : 'blanca', l1: clean(k.l1, LIMITS.l1), l2: clean(k.l2, LIMITS.l2), l3: clean(k.l3, LIMITS.l3), nota: clean(k.nota, LIMITS.nota) };
       if (!custom.l1) customErr = true;
     }
-    const price = Number(process.env[c.env] || c.price); // la variable de Vercel manda; si no existe, se usa el precio del catálogo
-    const extra = custom ? ` (${custom.color}, "${custom.l1}")` : '';
+    const v = custom && c.variants ? c.variants[custom.mezcal] : c; // la cerámica cuesta según el mezcal que lleva
+    const price = Number(process.env[v.env] || v.price); // la variable de Vercel manda; si no existe, se usa el precio del catálogo
+    const extra = custom ? ` (${custom.mezcal === 'cuishe' ? 'Cuishé' : 'Espadín'}, ${custom.color}, "${custom.l1}")` : '';
     return { id: i.id, title: (c.title + extra).slice(0, 250), quantity: Math.min(24, Math.floor(Number(i.qty))), unit_price: price, custom };
   });
   /* código de descuento: DISCOUNT_CODES="BIENVENIDO10:10,OTRO:15" en Vercel; si no existe, solo BIENVENIDO10 al 10% */
@@ -50,7 +51,7 @@ const viaStripe = async (req, res, site, ref, lines, pct, code, cp) => {
     payment_method_types: ['card'],
     custom_text: { submit: { message: 'Solo vendemos a mayores de edad. Al pagar confirmas que tienes 18 años o más.' }, shipping_address: { message: isFree ? 'Tu envío es gratis. Enviamos a todo México por paquetería.' : (shipCost > 0 ? `El envío se calculó para el código postal ${q.cp}. Usa una dirección con ese código postal.` : `Enviamos a todo México por paquetería. El costo de envío depende de tu código postal y te lo confirmamos antes de enviar. Gratis en compras desde $${freeFrom.toLocaleString('es-MX')}.`) } },
     /* lo que va pintado en cada cerámica queda visible en el pago dentro de Stripe, aunque la base de datos no esté conectada */
-    metadata: Object.assign({ reference: ref, discount: pct ? code : '', cp_cotizado: q.ok ? q.cp : '', envio: String(shipCost) }, ...lines.filter((l) => l.custom).map((l, k) => ({ [`ceramica_${k + 1}`]: [l.custom.color, l.custom.l1, l.custom.l2, l.custom.l3, l.custom.nota].filter(Boolean).join(' | ').slice(0, 480) }))),
+    metadata: Object.assign({ reference: ref, discount: pct ? code : '', cp_cotizado: q.ok ? q.cp : '', envio: String(shipCost) }, ...lines.filter((l) => l.custom).map((l, k) => ({ [`ceramica_${k + 1}`]: [l.custom.mezcal, l.custom.color, l.custom.l1, l.custom.l2, l.custom.l3, l.custom.nota].filter(Boolean).join(' | ').slice(0, 480) }))),
     payment_intent_data: { metadata: { reference: ref }, description: `Pedido ${ref}` }
   };
   const r = await stripe('checkout/sessions', { method: 'POST', body });

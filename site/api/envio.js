@@ -8,7 +8,7 @@ module.exports = async (req, res) => {
   if (!b) return;
   const items = (Array.isArray(b.items) ? b.items : []).filter((i) => CATALOG[i.id] && Number(i.qty) > 0).slice(0, 20);
   const bottles = items.reduce((n, i) => n + Math.min(24, Math.floor(Number(i.qty))), 0) || 1;
-  const subtotal = items.length ? items.reduce((s, i) => s + Number(process.env[CATALOG[i.id].env] || CATALOG[i.id].price) * Math.min(24, Math.floor(Number(i.qty))), 0) : Number(b.subtotal || 0);
+  const subtotal = items.length ? items.reduce((s, i) => s + Number(process.env[CATALOG[i.id].env] || CATALOG[i.id].price) /* cerámica: precio desde (Espadín) */ * Math.min(24, Math.floor(Number(i.qty))), 0) : Number(b.subtotal || 0);
   const q = quote({ cp: b.cp, subtotal, bottles });
   return json(res, q.ok ? 200 : 400, q);
 };

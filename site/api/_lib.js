@@ -1,7 +1,7 @@
 const CATALOG = {
   blanca: { title: 'Los Muertos Mezcal · Etiqueta Blanca', env: 'PRICE_BLANCA', price: 1100 },
   negra: { title: 'Los Muertos Mezcal · Etiqueta Negra', env: 'PRICE_NEGRA', price: 680 },
-  ceramica: { title: 'Los Muertos Mezcal · Cerámica pintada a mano', env: 'PRICE_CERAMICA', price: 1650, custom: true }
+  ceramica: { title: 'Los Muertos Mezcal · Cerámica pintada a mano', env: 'PRICE_CERAMICA_ESPADIN', price: 1350, custom: true, variants: { espadin: { env: 'PRICE_CERAMICA_ESPADIN', price: 1350 }, cuishe: { env: 'PRICE_CERAMICA_CUISHE', price: 1750 } } }
 };
 const LIMITS = { l1: 22, l2: 34, l3: 16, nota: 200 };
 const json = (res, code, body) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Content-Type-Options', 'nosniff'); res.end(JSON.stringify(body)); };

@@ -52,7 +52,7 @@ def card(pid):
 def labels():
     return f'''<section class="blk" id="tienda" aria-labelledby="h-tienda"><div class="wrap"><div class="head c"><h2 id="h-tienda" class="h2 rv">Dos etiquetas. <em>Un mismo mezcal.</em></h2><p class="intro rv">Lo que cambia es por quién brindas.</p></div>
 <div class="duo">{card('blanca')}{card('negra')}
-<a class="pcard wide rv" href="#ceramica"><div class="wv photo ceramica">{shot('ceramica', 'Dedicatoria')}</div><div class="pc"><span class="pill2">Edición especial</span><h3>Botella de cerámica personalizada</h3><p class="hook">Pintada a mano, con la dedicatoria que tú quieras. Blanca con azul talavera o negra con blanco, mismo precio.</p><p class="price" data-price="ceramica" style="margin:10px 0 0"></p><span class="btn red">Personalizar</span></div></a>
+<a class="pcard wide rv" href="#ceramica"><div class="wv photo ceramica">{shot('ceramica', 'Dedicatoria')}</div><div class="pc"><span class="pill2">Edición especial</span><h3>Botella de cerámica personalizada</h3><p class="hook">Pintada a mano, con la dedicatoria que tú quieras. Blanca con azul talavera o negra con blanco. Con Espadín o con Cuishé.</p><p class="price" data-price="ceramica" style="margin:10px 0 0"></p><span class="btn red">Personalizar</span></div></a>
 <a class="pcard wide kit rv" href="#cotizar" data-kit-link><div class="wv photo"><img class="shot" src="/assets/img/ph/caja-agave.webp" srcset="/assets/img/ph/t/caja-agave.webp 720w, /assets/img/ph/caja-agave.webp 1000w" sizes="(max-width:760px) 92vw, 45vw" alt="Kit de regalo de Los Muertos Mezcal" loading="lazy" decoding="async"><span class="shade" aria-hidden="true"></span></div><div class="pc"><span class="pill2">Nuevo</span><h3>Kits personalizados</h3><p class="hook">Arma un kit para regalar: tu mezcal acompañado de detalles a la medida de la ocasión. Dinos para quién es y te mandamos opciones y precio.</p><p class="price" style="margin:10px 0 0">Por cotización</p><span class="btn pri">Cotizar mi kit</span></div></a></div></div></section>'''
 
 OCC_WORD = {'boda': 'Boda', 'cumple': 'Cumpleaños', 'reunion': 'Reunión', 'muertos': 'Ofrenda', 'aniv': 'Memoria', 'despedida': 'Salud', 'regalo': 'Regalo'}
@@ -106,10 +106,13 @@ def personalizer(full=False, real=''):
 <div class="pz-prev" aria-live="polite"><div class="pz3d" data-3d></div>{real}<div class="tl pz-svg">{svg.vessel()}</div>
 <div class="pz-ctl"><span class="pz-badge">Vista previa · <span data-pz-colorname>Blanca con azul</span></span><span class="pz-hint">Arrástrala para girarla</span><span class="pz-faces"><button type="button" data-face="front">Frente</button><button type="button" data-face="back">Reverso</button></span></div></div>
 <form class="pz-form" novalidate>
-<fieldset><legend><b>1</b> Color</legend><div class="sw">
+<fieldset><legend><b>1</b> ¿Qué mezcal lleva?</legend><div class="sw">
+<label><input type="radio" name="mezcal" value="espadin" checked><span>Espadín · $1,350</span></label>
+<label><input type="radio" name="mezcal" value="cuishe"><span>Cuishé · $1,750</span></label></div></fieldset>
+<fieldset><legend><b>2</b> Color</legend><div class="sw">
 <label><input type="radio" name="color" value="blanca" checked><span><i class="dot b"></i>Blanca con azul</span></label>
 <label><input type="radio" name="color" value="negra"><span><i class="dot n"></i>Negra con blanco</span></label></div></fieldset>
-<fieldset><legend><b>2</b> ¿Qué lleva al frente?</legend>
+<fieldset><legend><b>3</b> ¿Qué lleva al frente?</legend>
 <div class="sw md"><label><input type="radio" name="mode" value="texto" checked><span>Dedicatoria</span></label><label><input type="radio" name="mode" value="logo"><span>Mi logo (1 tinta)</span></label></div>
 <div class="logo-up" data-only="logo" hidden><label class="drop"><input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" data-logo-file><b>Sube tu logo</b><span data-logo-name>PNG, JPG o SVG. Mejor con fondo transparente.</span></label>
 <p class="small dim" style="margin:8px 0 0">Se pinta a 1 tinta: azul en la blanca, blanco en la negra. Al confirmar te lo pedimos en alta por WhatsApp.</p></div>
@@ -117,7 +120,7 @@ def personalizer(full=False, real=''):
 <div class="fld"><label for="pz-l2">Frase (opcional) <span class="cnt" data-cnt="l2">0/{L['l2']}</span></label><input id="pz-l2" name="l2" maxlength="{L['l2']}" placeholder="Ej. Gracias por todo" autocomplete="off"></div>
 <div class="fld" data-only="texto"><label for="pz-l3">Fecha (opcional) <span class="cnt" data-cnt="l3">0/{L['l3']}</span></label><input id="pz-l3" name="l3" maxlength="{L['l3']}" placeholder="Ej. 12 · 06 · 2027" autocomplete="off"></div>
 {'<div class="fld"><label for="pz-nota">Algo que debamos saber (opcional)</label><textarea id="pz-nota" name="nota" maxlength="200" placeholder="Ej. Es para el cumpleaños de mi papá"></textarea></div>' if full else ''}</fieldset>
-<div class="pz-buy"><div><span class="price" data-price="ceramica"></span><p class="small dim" style="margin:2px 0 0">Te mandamos prueba antes de pintar.</p></div><button class="btn red big" type="submit">Agregar al carrito</button></div><p class="msg err" data-pz-err hidden></p></form>
+<div class="pz-buy"><div><span class="price" data-pz-price>$1,350 MXN</span><p class="small dim" style="margin:2px 0 0">Te mandamos prueba antes de pintar.</p></div><button class="btn red big" type="submit">Agregar al carrito</button></div><p class="msg err" data-pz-err hidden></p></form>
 {quote_form()}</div>'''
 
 def ceramic():

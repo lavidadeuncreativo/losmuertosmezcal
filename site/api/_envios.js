@@ -2,7 +2,8 @@
    Cómo se ajusta SIN tocar código, con variables en Vercel:
    - SHIPPING_ZONES  = {"1":180,"2":230,"3":290,"4":340,"5":390}   precio por zona para 1 o 2 botellas
    - SHIPPING_STATES = {"YUC":360,"BC":420}                          precio exacto por estado (gana sobre la zona)
-   - SHIP_BLOCKED_STATES = "TAM,GRO"                                  estados a los que no se envía por seguridad
+   - SHIP_BLOCKED_STATES = "TAM,GRO"                                  estados completos a los que no se envía por seguridad
+   - SHIP_BLOCKED_AREAS = [{"name":"Saltillo","cp":["250","251","252"]}]  ciudades sin envío, por inicio de código postal
    - SHIPPING_EXTRA_PER_BOTTLE = 40                                   cargo extra por cada botella después de la 2a
    - SHIPPING_FREE_FROM = 1250                                        compra mínima para envío gratis
    Si una zona no tiene precio, el sitio no cobra el envío en línea y avisa que se confirma antes de enviar. */
@@ -28,6 +29,7 @@ const json = (v, d) => { try { return v ? JSON.parse(v) : d; } catch (e) { retur
 const config = () => ({
   zones: json(process.env.SHIPPING_ZONES, {}),
   states: json(process.env.SHIPPING_STATES, {}),
+  areas: json(process.env.SHIP_BLOCKED_AREAS, [{ name: 'Saltillo', cp: ['250', '251', '252'] }]),
   blocked: String(process.env.SHIP_BLOCKED_STATES || '').split(',').map((x) => x.trim().toUpperCase()).filter(Boolean),
   extra: Number(process.env.SHIPPING_EXTRA_PER_BOTTLE || 0),
   freeFrom: Number(process.env.SHIPPING_FREE_FROM || 1250)
@@ -45,6 +47,8 @@ const quote = ({ cp, subtotal = 0, bottles = 1 }) => {
   const st = stateOf(cp), cfg = config();
   if (!st) return { ok: false, error: 'Escribe un código postal de 5 dígitos.' };
   const base = { ok: true, cp: String(cp).replace(/\D/g, ''), state: st.name, code: st.code, freeFrom: cfg.freeFrom };
+  const area = (cfg.areas || []).find((a) => (a.cp || []).some((pre) => base.cp.startsWith(String(pre))));
+  if (area) return { ...base, blocked: true, message: `Por seguridad de la paquetería, por ahora no hacemos envíos a ${area.name}. Escríbenos por WhatsApp y vemos una alternativa.` };
   if (cfg.blocked.includes(st.code)) return { ...base, blocked: true, message: `Por seguridad de la paquetería, por ahora no hacemos envíos a ${st.name}. Escríbenos por WhatsApp y vemos una alternativa.` };
   if (subtotal >= cfg.freeFrom) return { ...base, free: true, cost: 0, message: `Envío gratis a ${st.name}.` };
   const price = Number(cfg.states[st.code] ?? cfg.zones[String(st.zone)] ?? 0);

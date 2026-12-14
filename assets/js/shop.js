@@ -4,7 +4,7 @@
   const P = LM.products || {};
 
   /* precios y fichas */
-  $$('[data-price]').forEach((el) => { const p = P[el.dataset.price]; if (p) el.textContent = p.price == null ? 'Precio por WhatsApp' : money(p.price); });
+  $$('[data-price]').forEach((el) => { const p = P[el.dataset.price]; if (p) el.textContent = p.price == null ? 'Precio por WhatsApp' : (p.from ? 'Desde ' : '') + money(p.price); });
   $$('[data-specs]').forEach((el) => { const p = P[el.dataset.specs]; const rows = p ? p.specs.filter((s) => s[1]) : []; if (rows.length) el.innerHTML = rows.map((s) => `<div><span>${esc(s[0])}</span><span>${esc(s[1])}</span></div>`).join(''); else el.remove(); });
   $$('[data-note-cata]').forEach((el) => { const id = ($('[data-specs]') || {}).dataset?.specs || location.pathname.replace(/.*etiqueta-([a-z]+).*/, '$1'); const n = P[id] && P[id].notes; if (n) el.innerHTML = '<span class="it gold" style="font-size:22px">Notas de cata. </span>' + esc(n); else el.remove(); });
   $$('[data-step]').forEach((b) => b.addEventListener('click', () => { const s = $(b.dataset.target); s.textContent = Math.max(1, Number(s.textContent) + Number(b.dataset.step)); }));
@@ -13,7 +13,7 @@
   const drawer = $('#drawer'), scrim = $('#scrim');
   let lines = get('lm_cart2', []).filter((l) => P[l.id]);
   const save = () => { set('lm_cart2', lines); render(); };
-  const keyOf = (id, c) => id + (c ? '|' + [c.color, c.l1, c.l2, c.l3, c.nota].join('|') : '');
+  const keyOf = (id, c) => id + (c ? '|' + [c.mezcal, c.color, c.l1, c.l2, c.l3, c.nota].join('|') : '');
   const add = (id, qty = 1, custom = null) => { const k = keyOf(id, custom); const l = lines.find((x) => x.key === k); if (l) l.qty = Math.min(24, l.qty + qty); else lines.push({ key: k, id, qty, custom }); save(); track('Agregar al carrito', { producto: id, cantidad: qty }); };
   const count = () => lines.reduce((a, l) => a + l.qty, 0);
   const openCart = () => { drawer.classList.add('open'); scrim.classList.add('open'); lock(true); };
@@ -23,16 +23,18 @@
   const closeCart = () => { drawer.classList.remove('open'); scrim.classList.remove('open'); lock(false); };
   const note = (m) => { const n = $('[data-note]', drawer); n.hidden = !m; n.textContent = m || ''; };
   const mini = (color) => `<svg viewBox="40 10 140 400" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4"><rect x="96" y="20" width="28" height="32" rx="4"/><path d="M96 60h28v52c0 12 38 24 38 66v214c0 10-8 18-18 18H76c-10 0-18-8-18-18V178c0-42 38-54 38-66Z"/></g><rect x="66" y="206" width="88" height="152" fill="${color === 'negra' ? '#0A0A0A' : '#EFEAE0'}" stroke="currentColor" stroke-width="2"/><path d="M110 236a22 22 0 0 1 0 44Z" fill="#D91E18"/></svg>`;
-  const desc = (l) => l.custom ? `${l.custom.color === 'negra' ? 'Negra con blanco' : 'Blanca con azul'} · “${esc(l.custom.l1)}”${l.custom.l2 ? ' · ' + esc(l.custom.l2) : ''}${l.custom.l3 ? ' · ' + esc(l.custom.l3) : ''}` : esc(P[l.id].sub || '');
+  /* la cerámica cuesta según el mezcal que lleva (Espadín o Cuishé) */
+  const priceOf = (l) => (l.id === 'ceramica' && P.ceramica.variants ? P.ceramica.variants[(l.custom && l.custom.mezcal) === 'cuishe' ? 'cuishe' : 'espadin'] : P[l.id].price);
+  const desc = (l) => l.custom ? `${l.custom.mezcal === 'cuishe' ? 'Cuishé' : 'Espadín'} · ${l.custom.color === 'negra' ? 'Negra con blanco' : 'Blanca con azul'} · “${esc(l.custom.l1)}”${l.custom.l2 ? ' · ' + esc(l.custom.l2) : ''}${l.custom.l3 ? ' · ' + esc(l.custom.l3) : ''}` : esc(P[l.id].sub || '');
   const render = () => {
     $$('[data-count]').forEach((el) => el.textContent = count());
     if (!drawer) return;
     const box = $('.items', drawer);
-    box.innerHTML = lines.length ? lines.map((l, i) => `<div class="it">${mini(l.custom ? l.custom.color : P[l.id].color)}<div style="flex:1"><p class="serif" style="font-size:26px;margin:0;line-height:1.05">${esc(P[l.id].name)}</p><p class="dim" style="margin:6px 0 10px;font-size:14px">${desc(l)}</p><div class="qty"><button type="button" aria-label="Quitar una" data-i="${i}" data-d="-1">−</button><span>${l.qty}</span><button type="button" aria-label="Agregar una" data-i="${i}" data-d="1">+</button></div></div><span class="mono" style="color:var(--fg)">${P[l.id].price == null ? '' : money(P[l.id].price * l.qty)}</span></div>`).join('')
+    box.innerHTML = lines.length ? lines.map((l, i) => `<div class="it">${mini(l.custom ? l.custom.color : P[l.id].color)}<div style="flex:1"><p class="serif" style="font-size:26px;margin:0;line-height:1.05">${esc(P[l.id].name)}</p><p class="dim" style="margin:6px 0 10px;font-size:14px">${desc(l)}</p><div class="qty"><button type="button" aria-label="Quitar una" data-i="${i}" data-d="-1">−</button><span>${l.qty}</span><button type="button" aria-label="Agregar una" data-i="${i}" data-d="1">+</button></div></div><span class="mono" style="color:var(--fg)">${priceOf(l) == null ? '' : money(priceOf(l) * l.qty)}</span></div>`).join('')
       : '<p class="empty-c">Tu carrito está vacío.</p><p class="dim">Agrega una botella o una cerámica para empezar.</p>';
     $$('[data-i]', box).forEach((b) => b.addEventListener('click', () => { const l = lines[Number(b.dataset.i)]; l.qty += Number(b.dataset.d); if (l.qty <= 0) lines.splice(Number(b.dataset.i), 1); save(); }));
-    const priced = lines.length && lines.every((l) => P[l.id].price != null);
-    const sub = priced ? lines.reduce((s, l) => s + P[l.id].price * l.qty, 0) : 0, code = get('lm_code', ''), pct = CODES[code] || 0, disc = Math.round(sub * pct) / 100;
+    const priced = lines.length && lines.every((l) => priceOf(l) != null);
+    const sub = priced ? lines.reduce((s, l) => s + priceOf(l) * l.qty, 0) : 0, code = get('lm_code', ''), pct = CODES[code] || 0, disc = Math.round(sub * pct) / 100;
     const dr = $('[data-disc-row]', drawer); dr.hidden = !(pct && sub); if (pct && sub) { $('[data-disc]', drawer).textContent = '−' + money(disc); $('[data-code-name]', drawer).textContent = code + ' (' + pct + '%)'; }
     $('[data-code-form]', drawer).hidden = !!pct || !lines.length;
     $('[data-sub]', drawer).textContent = !lines.length ? '$0' : priced ? money(sub - disc) : 'Por confirmar';
@@ -137,6 +139,7 @@
     let api = null, mod = null, raw = null;
     const mode = () => (f.mode && f.mode.value) || 'texto';
     const upd = () => {
+      const pp = $('[data-pz-price]', pz); if (pp && P.ceramica.variants) pp.textContent = money(P.ceramica.variants[f.mezcal && f.mezcal.value === 'cuishe' ? 'cuishe' : 'espadin']);
       const color = f.color.value, m = mode();
       pz.dataset.color = color; pz.dataset.mode = m; const cn = $('[data-pz-colorname]', pz); if (cn) cn.textContent = color === 'negra' ? 'Negra con blanco' : 'Blanca con azul';
       ['l1', 'l2', 'l3'].forEach((k) => { const v = f[k].value.trim(); t(k).textContent = v || def[k]; t(k).style.opacity = v ? 1 : .45; const c = $(`[data-cnt="${k}"]`, pz); if (c) c.textContent = `${f[k].value.length}/${f[k].maxLength}`; });
@@ -207,7 +210,7 @@
       if (m === 'texto' && !f.l1.value.trim()) { err.hidden = false; err.textContent = 'Escribe al menos un nombre o una palabra principal.'; f.l1.focus(); return; }
       if (m === 'logo' && !raw) { err.hidden = false; err.textContent = 'Sube tu logo para verlo en la botella.'; return; }
       err.hidden = true;
-      add('ceramica', 1, { color: f.color.value, l1: m === 'logo' ? 'Con tu logo (1 tinta)' : f.l1.value.trim(), l2: f.l2.value.trim(), l3: m === 'logo' ? '' : f.l3.value.trim(), nota: (m === 'logo' ? 'Logo: te lo pedimos en alta por WhatsApp. ' : '') + (f.nota ? f.nota.value.trim() : '') });
+      add('ceramica', 1, { mezcal: f.mezcal && f.mezcal.value === 'cuishe' ? 'cuishe' : 'espadin', color: f.color.value, l1: m === 'logo' ? 'Con tu logo (1 tinta)' : f.l1.value.trim(), l2: f.l2.value.trim(), l3: m === 'logo' ? '' : f.l3.value.trim(), nota: (m === 'logo' ? 'Logo: te lo pedimos en alta por WhatsApp. ' : '') + (f.nota ? f.nota.value.trim() : '') });
       openCart();
     });
   });

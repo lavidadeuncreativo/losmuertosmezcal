@@ -57,7 +57,7 @@
     const img = { blanca: 'card-blanca', negra: 'card-negra', ceramica: 'card-cer' }[id];
     const cta = id === 'ceramica' ? `<button type="button" data-act="personalizar">Personalizar</button>` : `<button type="button" data-act="agregar" data-id="${id}">Agregar · ${money(p.price)}</button>`;
     const link = id === 'ceramica' ? '/ceramica' : `/etiqueta-${id}`;
-    return `<div class="acard"><img src="${IMG + img}.webp" alt="" loading="lazy"><div><b>${esc(p.name)}</b><span>${esc(p.sub)}</span><span class="pr">${money(p.price)}</span><span class="ac">${cta}<a href="${link}">Ver detalles</a></span></div></div>`;
+    return `<div class="acard"><img src="${IMG + img}.webp" alt="" loading="lazy"><div><b>${esc(p.name)}</b><span>${esc(p.sub)}</span><span class="pr">${p.from ? 'Desde ' : ''}${money(p.price)}</span><span class="ac">${cta}<a href="${link}">Ver detalles</a></span></div></div>`;
   };
   const bindCard = (m) => $$('[data-act]', m).forEach((b) => b.addEventListener('click', () => {
     if (busy) return;
@@ -116,7 +116,7 @@
   const RULES = [
     [/menor|tengo 1[0-7]\b|soy menor/, () => respuesta('Solo vendemos a mayores de edad. Gracias por entenderlo.')],
     [/envio|llega|tarda|entrega|paqueteria|cp\b|codigo postal|domicilio/, () => respuesta(`Enviamos a todo México por paquetería. Es gratis en compras desde ${money(LM.freeShipFrom || 1250)}; abajo de eso, el costo depende de tu código postal. Las botellas salen cuando se confirma tu pago; la cerámica tarda más porque se pinta a mano.`)],
-    [/precio|cuanto cuesta|cuanto sale|costo|vale|barat|caro/, () => respuesta(`La Etiqueta Negra cuesta ${money(P.negra.price)}, la Blanca ${money(P.blanca.price)} y la cerámica personalizada ${money(P.ceramica.price)}.`)],
+    [/precio|cuanto cuesta|cuanto sale|costo|vale|barat|caro/, () => respuesta(`La Etiqueta Negra cuesta ${money(P.negra.price)}, la Blanca ${money(P.blanca.price)} y la cerámica personalizada ${money(P.ceramica.variants ? P.ceramica.variants.espadin : P.ceramica.price)} con Espadín o ${money(P.ceramica.variants ? P.ceramica.variants.cuishe : P.ceramica.price)} con Cuishé.`)],
     [/roto|rompi|danad|quebr/, () => respuesta('Mándanos una foto por WhatsApp en cuanto lo recibas y lo resolvemos contigo.')],
     [/oxxo|efectivo|transfer|deposito/, () => respuesta('En línea se paga con tarjeta de crédito o débito. Si prefieres otra forma de pago, escríbenos por WhatsApp y lo vemos contigo.')],
     [/seguro|tarjeta|pago|pagar|mercado/, () => respuesta('Pagas con tarjeta de crédito o débito en una página de pago segura. Nosotros nunca vemos los datos de tu tarjeta.')],

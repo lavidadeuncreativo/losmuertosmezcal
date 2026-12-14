@@ -6,7 +6,7 @@
    links: Spotify y YouTube de Entre Vivos y Muertos. null = no se muestran.
    Los precios que se cobran de verdad viven en el servidor: PRICE_BLANCA, PRICE_NEGRA, PRICE_CERAMICA en Vercel. */
 window.LM = {
-  whatsapp: '',
+  whatsapp: '525522026291',
   freeShipFrom: 1250,
   links: { instagram: null, spotify: 'https://open.spotify.com/show/2YdR0lBPmDoq026usD0TTk', youtube: 'https://www.youtube.com/@entrevivosymuertos666' },
   products: {
@@ -14,7 +14,7 @@ window.LM = {
       specs: [['Etiqueta', 'Blanca · por la vida'], ['Agave', 'Cuishé (Agave Karwinski)'], ['Origen', 'Oaxaca, México · Mezcal artesanal'], ['Contenido', '750 ml'], ['Graduación', '40% Alc. Vol.']] },
     negra: { id: 'negra', name: 'Etiqueta Negra', color: 'negra', sub: 'Espadín · Por los que se adelantaron', price: 680, notes: 'Mezcal cristalino con aromas ahumados encargados de transmitir elegancia y valentía. Un sabor de textura suave y de peso ligero. Un mezcal con carácter.',
       specs: [['Etiqueta', 'Negra · por la memoria'], ['Agave', 'Espadín (Agave Angustifolia)'], ['Origen', 'Oaxaca, México · Mezcal artesanal'], ['Contenido', '750 ml'], ['Graduación', '40% Alc. Vol.']] },
-    ceramica: { id: 'ceramica', name: 'Cerámica pintada a mano', color: 'blanca', sub: 'Personalizada', price: 1650, notes: null,
-      specs: [['Acabado', 'Pintada a mano: blanca con azul talavera o negra con blanco (mismo precio)'], ['Personalización', 'Nombre, frase y fecha'], ['Contenido', null]] }
+    ceramica: { id: 'ceramica', name: 'Cerámica pintada a mano', color: 'blanca', sub: 'Personalizada', price: 1350, from: true, variants: { espadin: 1350, cuishe: 1750 }, notes: null,
+      specs: [['Mezcal', 'Espadín $1,350 o Cuishé $1,750'], ['Acabado', 'Pintada a mano: blanca con azul talavera o negra con blanco'], ['Personalización', 'Nombre, frase y fecha'], ['Contenido', '750 ml · 40% Alc. Vol.']] }
   }
 };
