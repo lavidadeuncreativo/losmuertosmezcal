@@ -1,6 +1,6 @@
 /* Crea el pago. Usa Stripe si existe STRIPE_SECRET_KEY; si no, Mercado Pago (MP_ACCESS_TOKEN) como respaldo.
-   Con Stripe, la página de pago pide nombre, correo, teléfono y dirección de entrega, y acepta tarjeta, meses y OXXO
-   (los métodos se activan en el panel de Stripe → Settings → Payment methods). */
+   Con Stripe, la página de pago pide nombre, correo, teléfono y dirección de entrega, y acepta solo tarjeta de crédito o débito
+   (OXXO queda apagado a propósito; para cambiarlo, edita payment_method_types). */
 const { CATALOG, LIMITS, json, supa, clean, guard } = require('./_lib');
 const { stripe } = require('./_stripe');
 
@@ -41,7 +41,7 @@ const viaStripe = async (req, res, site, ref, lines, pct, code) => {
     phone_number_collection: { enabled: true },
     billing_address_collection: 'auto',
     shipping_options: ship > 0 ? [{ shipping_rate_data: { type: 'fixed_amount', display_name: shipCost ? 'Envío por paquetería' : 'Envío gratis', fixed_amount: { amount: Math.round(shipCost * 100), currency: 'mxn' }, delivery_estimate: { minimum: { unit: 'business_day', value: 3 }, maximum: { unit: 'business_day', value: 8 } } } }] : undefined,
-    payment_method_options: { oxxo: { expires_after_days: 3 } },
+    payment_method_types: ['card'],
     custom_text: { submit: { message: 'Solo vendemos a mayores de edad. Al pagar confirmas que tienes 18 años o más.' }, shipping_address: { message: ship > 0 ? 'Enviamos a todo México por paquetería.' : 'Enviamos a todo México por paquetería. El costo de envío depende de tu código postal y te lo confirmamos antes de enviar.' } },
     /* lo que va pintado en cada cerámica queda visible en el pago dentro de Stripe, aunque la base de datos no esté conectada */
     metadata: Object.assign({ reference: ref, discount: pct ? code : '' }, ...lines.filter((l) => l.custom).map((l, k) => ({ [`ceramica_${k + 1}`]: [l.custom.color, l.custom.l1, l.custom.l2, l.custom.l3, l.custom.nota].filter(Boolean).join(' | ').slice(0, 480) }))),

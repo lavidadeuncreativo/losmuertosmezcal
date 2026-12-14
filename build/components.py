@@ -84,7 +84,7 @@ def assistant():
 <section class="asst-p" id="asst-p" role="dialog" aria-modal="false" aria-labelledby="asst-h" hidden><header><span class="av">{svg.maguey('mg')}<i></i></span><div><p id="asst-h"><b>Asistente de compra</b></p><p class="small dim">Contesta al instante</p></div><button type="button" class="rs" data-asst-reset aria-label="Empezar de nuevo" title="Empezar de nuevo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5M4 3v3.5h3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="x" data-asst-close aria-label="Cerrar el asistente">×</button></header>
 <div class="asst-log" role="log" aria-live="polite"></div><div class="asst-q"></div>
 <form class="asst-in" autocomplete="off"><input type="text" maxlength="300" enterkeyhint="send" placeholder="Pregunta lo que quieras…" aria-label="Escribe tu pregunta"><button type="submit" aria-label="Enviar"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>
-<p class="asst-safe">{svg.icon('lock')}Pago seguro con tarjeta u OXXO. Nunca vemos tu tarjeta.</p></section></div>'''
+<p class="asst-safe">{svg.icon('lock')}Pago seguro con tarjeta. Nunca vemos sus datos.</p></section></div>'''
 
 def shell(title, desc, body, path='/', show_bar=True, extra='', og='home'):
     return head(title, desc, path, extra, og) + loader() + (bar() if show_bar else '') + header() + f'<main id="main">{body}</main>' + footer() + menu() + drawer() + assistant() + gate() + GATE_NOW + SCRIPTS + '</body></html>'

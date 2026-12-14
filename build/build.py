@@ -35,7 +35,7 @@ def label_page(pid):
 <div><a class="small ul dim" href="/#tienda">← Volver a la tienda</a><p style="margin:24px 0 10px"><span class="pill2">{AGAVE[pid][0]} · {AGAVE[pid][1]}</span></p><h1>{p['name']}</h1>{S.rating_line(pid)}<p class="hook">{p['hook']}</p><p class="tagl">{TAGLINE}</p>
 <div class="chips">{chips}</div>
 <div class="buyrow" style="margin-top:30px"><span class="price" data-price="{pid}"></span><div class="bb"><div class="qty"><button type="button" data-step="-1" data-target="#q" aria-label="Quitar una">−</button><span id="q">1</span><button type="button" data-step="1" data-target="#q" aria-label="Agregar una">+</button></div><button class="btn pri big" type="button" data-add="{pid}" data-qty-from="#q">Agregar al carrito</button></div></div>
-<p class="small dim" style="margin-top:12px">Pago seguro con tarjeta u OXXO · Envíos a todo México</p>
+<p class="small dim" style="margin-top:12px">Pago seguro con tarjeta · Envíos a todo México</p>
 <p data-note-cata style="margin-top:22px"><span class="it gold" style="font-size:22px">Notas de cata. </span>{NOTES_CATA}</p><div class="specs" data-specs="{pid}">{''.join(f'<div><span>{a}</span><span>{b}</span></div>' for a, b in SPECS[pid])}</div>
 <details class="howto"><summary>Cómo se toma</summary><div class="ans"><p>{p['ritual']}</p></div></details><details class="howto"><summary>Para qué es</summary><div class="ans"><p>{p['lead']}</p></div></details>
 <div class="xsell"><a class="tile" data-spot href="/etiqueta-{other}"><span class="kick">También</span><span class="t">{o['name']} →</span><span class="dim small">{o['hook']}</span></a><a class="tile" data-spot href="/ceramica"><span class="kick">Edición especial</span><span class="t">Botella de cerámica personalizada →</span><span class="dim small">Pintada a mano, con dedicatoria.</span></a></div></div></div>
@@ -159,7 +159,7 @@ Mezcal cristalino con aromas ahumados encargados de transmitir elegancia y valen
 ## Cómo comprar
 1. Elige tu botella: Etiqueta Blanca (Cuishé, $1,100 MXN), Etiqueta Negra (Espadín, $680 MXN) o la botella de cerámica personalizada ($1,650 MXN).
 2. Agrégala al carrito. Para la cerámica escribe el nombre, una frase y una fecha, o sube tu logo a una tinta.
-3. Paga en la página de pago segura, con tarjeta o en efectivo en OXXO. Ahí mismo pones tu dirección de entrega. La tienda nunca ve los datos de tu tarjeta.
+3. Paga con tarjeta de crédito o débito en la página de pago segura. Ahí mismo pones tu dirección de entrega. La tienda nunca ve los datos de tu tarjeta.
 4. Envíos a todo México. Si algo llega roto, se manda una foto por WhatsApp y se resuelve.
 5. Para eventos o empresas hay paquetes de botellas de cerámica por cotización en {SITE}/ceramica#cotizar.
 En la página hay un asistente de compra (la Catrina) que guía paso a paso.

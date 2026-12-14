@@ -89,7 +89,7 @@ EVYM = dict(
 ANNOUNCE = [
     'Envíos a todo México',
     'Cerámica pintada a mano con el nombre que elijas',
-    'Pago seguro con tarjeta u OXXO, o pedido por WhatsApp',
+    'Pago seguro con tarjeta, o pedido por WhatsApp',
 ]
 
 # Ensayo antes de la historia (texto de la familia)
@@ -152,7 +152,7 @@ FACTS = [
     ('Notas de cata', 'Mezcal cristalino con aromas ahumados, textura suave y peso ligero.'),
     ('Origen', 'Oaxaca, México. Mezcal artesanal con Denominación de Origen.'),
     ('Calificación', '4.6 de 5 con base en 5 reseñas de clientes.'),
-    ('Cómo comprar', 'En línea con tarjeta u OXXO, con envío a todo México, o por WhatsApp.'),
+    ('Cómo comprar', 'En línea con tarjeta de crédito o débito, con envío a todo México, o por WhatsApp.'),
 ]
 
 # Redes del podcast: (clave, nombre, url o None si falta). Spotify y YouTube se activan desde config.js.

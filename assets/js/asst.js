@@ -82,7 +82,7 @@
   const evento = () => bot(['Para eventos, bodas y regalos de empresa hacemos paquetes de botellas de cerámica con tu logo o con el nombre de cada invitado.', 'Llena la solicitud y te mandamos la cotización sin compromiso.'], [
     ['Ir a la cotización', cotizar], ['Mejor una sola botella', regalo]]);
   const dudas = () => bot('Claro. ¿Qué te gustaría saber?', [
-    ['¿Es seguro pagar aquí?', () => respuesta('Sí. Pagas en una página de pago segura, con tarjeta o en efectivo en OXXO. Nosotros nunca vemos tu tarjeta.')],
+    ['¿Es seguro pagar aquí?', () => respuesta('Sí. Pagas con tarjeta de crédito o débito en una página de pago segura. Nosotros nunca vemos los datos de tu tarjeta.')],
     ['¿Cuánto cuesta el envío?', () => respuesta('Enviamos a todo México por paquetería. El costo depende de tu código postal. Si quieres saberlo antes de pagar, pregúntanos por WhatsApp.')],
     ['¿Cuál es la diferencia?', () => respuesta(`Las dos son de 750 ml y 40% Alc. Vol. La Negra es Espadín (${money(P.negra.price)}): equilibrada y para compartir. La Blanca es Cuishé (${money(P.blanca.price)}): más escasa y herbal.`)],
     ['¿Y si llega roto?', () => respuesta('Mándanos una foto por WhatsApp en cuanto lo recibas y lo resolvemos contigo.')]]);
@@ -102,7 +102,7 @@
     bot([msg || `Listo, agregué ${qty > 1 ? qty + ' botellas de ' : ''}${P[id].name} a tu carrito.`, '¿Pagamos o agregas algo más?'], [['Ir a pagar', pagar], ['Agregar otra botella', inicio], ['Seguir viendo', cerrar]]);
   };
   const pagar = async () => {
-    await bot(['Te abro el carrito. Revisa tus botellas y toca <b>Pagar</b>.', 'En la página de pago pones tu dirección de entrega y pagas con tarjeta u OXXO. Al terminar regresas aquí con tu número de pedido.']);
+    await bot(['Te abro el carrito. Revisa tus botellas y toca <b>Pagar</b>.', 'En la página de pago pones tu dirección de entrega y pagas con tarjeta. Al terminar regresas aquí con tu número de pedido.']);
     cerrar(); cart() && cart().open();
   };
   const go = (id, url) => { cerrar(); const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else location.href = url; };
@@ -116,7 +116,8 @@
     [/envio|llega|tarda|entrega|paqueteria|cp\b|codigo postal|domicilio/, () => respuesta('Enviamos a todo México por paquetería. El costo depende de tu código postal. Las botellas salen cuando se confirma tu pago; la cerámica tarda más porque se pinta a mano.')],
     [/precio|cuanto cuesta|cuanto sale|costo|vale|barat|caro/, () => respuesta(`La Etiqueta Negra cuesta ${money(P.negra.price)}, la Blanca ${money(P.blanca.price)} y la cerámica personalizada ${money(P.ceramica.price)}.`)],
     [/roto|rompi|danad|quebr/, () => respuesta('Mándanos una foto por WhatsApp en cuanto lo recibas y lo resolvemos contigo.')],
-    [/seguro|tarjeta|pago|pagar|mercado|oxxo|transfer/, () => respuesta('Pagas en una página de pago segura, con tarjeta o en efectivo en OXXO. Nosotros nunca vemos tu tarjeta.')],
+    [/oxxo|efectivo|transfer|deposito/, () => respuesta('En línea se paga con tarjeta de crédito o débito. Si prefieres otra forma de pago, escríbenos por WhatsApp y lo vemos contigo.')],
+    [/seguro|tarjeta|pago|pagar|mercado/, () => respuesta('Pagas con tarjeta de crédito o débito en una página de pago segura. Nosotros nunca vemos los datos de tu tarjeta.')],
     [/carrito|comprar ya|checkout/, pagar],
     [/ceramica|nombre|dedicatoria|personaliz|grabad|talavera/, () => recomendar('ceramica', 'La botella de cerámica se pinta a mano con su nombre, una frase y una fecha.')],
     [/empresa|evento|boda|logo|paquete|mayoreo|cotiza|invitad|xv|bautizo/, evento],
