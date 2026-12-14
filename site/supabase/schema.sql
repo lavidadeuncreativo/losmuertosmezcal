@@ -52,3 +52,16 @@ create table if not exists cotizaciones (
   status text not null default 'nueva' check (status in ('nueva','cotizada','ganada','perdida'))
 );
 alter table cotizaciones enable row level security;
+
+-- v23 · Stripe y envíos (se puede correr varias veces sin problema)
+alter table orders add column if not exists stripe_session_id text;
+alter table orders add column if not exists stripe_payment_intent text;
+alter table orders add column if not exists payment_method text;
+alter table orders add column if not exists discount_code text;
+alter table orders add column if not exists carrier text default 'Tresguerras';
+alter table orders add column if not exists tracking_number text;
+alter table orders add column if not exists shipping_cost numeric;
+alter table orders add column if not exists shipped_at timestamptz;
+alter table orders add column if not exists delivered_at timestamptz;
+alter table orders add column if not exists origin text; -- cdmx | cuernavaca (interno, nunca se muestra al cliente)
+create index if not exists orders_status_idx on orders (status, created_at desc);

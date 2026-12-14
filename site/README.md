@@ -7,7 +7,11 @@ Sitio estático + funciones de servidor en Vercel. Sin frameworks: se publica ta
 2. En Vercel: Add New Project → importa el repo → Framework: Other → Deploy.
 3. En Supabase: SQL Editor → pega `supabase/schema.sql` → Run.
 4. En Vercel → Settings → Environment Variables:
-   - MP_ACCESS_TOKEN = Access Token de producción de Mercado Pago (Tus integraciones → Credenciales)
+   - STRIPE_SECRET_KEY = llave secreta de Stripe (Developers → API keys). Empieza con sk_test_ en pruebas y sk_live_ en real.
+   - STRIPE_WEBHOOK_SECRET = secreto del webhook (Developers → Webhooks → tu destino → Signing secret, empieza con whsec_)
+   - SHIPPING_MXN = opcional, tarifa fija de envío en pesos. Si no existe, el envío no se cobra en línea y se confirma por aparte.
+   - SHIPPING_FREE_FROM = opcional, subtotal desde el que el envío es gratis
+   - MP_ACCESS_TOKEN = opcional, solo si se quiere usar Mercado Pago en lugar de Stripe (si existe STRIPE_SECRET_KEY, manda Stripe)
    - PRICE_BLANCA = precio en MXN de la Etiqueta Blanca
    - PRICE_NEGRA = precio en MXN de la Etiqueta Negra
    - PRICE_CERAMICA = precio en MXN de la cerámica personalizada
@@ -24,8 +28,11 @@ Sitio estático + funciones de servidor en Vercel. Sin frameworks: se publica ta
 8. Dominio: Vercel → Domains → losmuertosmezcal.mx → copia los registros DNS a Wix (sin tocar los MX del correo).
 
 ## Qué hace cada cosa
-- /api/checkout: arma el cobro en Mercado Pago con precios del servidor y guarda el pedido en `orders`.
-- /api/mp-webhook: Mercado Pago avisa el pago → el pedido pasa a "nuevo" (listo para el CRM).
+- /api/checkout: arma el cobro en Stripe Checkout con precios del servidor (pide dirección de entrega y teléfono; tarjeta y OXXO) y guarda el pedido en `orders`.
+- /api/stripe-webhook: Stripe avisa el pago → el pedido pasa a "nuevo" con nombre, correo, teléfono y dirección. OXXO queda "pendiente_pago" hasta que se acredita.
+  Eventos a activar: checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, checkout.session.expired
+- /api/estado: la página de gracias consulta si el pago quedó o está pendiente en OXXO (y muestra la ficha).
+- /api/mp-webhook: respaldo si se usa Mercado Pago.
 - /api/expediente: guarda historias del concurso en `expedientes` con folio.
 - /api/subscribe: newsletter en `subscribers`.
 - /api/asistente: contesta preguntas abiertas del asistente con Claude y devuelve acciones (agregar, carrito, personalizar, cotizar, WhatsApp). Límite de 30 mensajes por persona cada 10 minutos.

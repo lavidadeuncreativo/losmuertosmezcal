@@ -19,7 +19,7 @@ CATÁLOGO (únicos productos, únicos precios; no existen otros tamaños ni desc
 - Notas de cata de las etiquetas: mezcal cristalino con aromas ahumados, textura suave y peso ligero.
 - Eventos, bodas y regalos de empresa: paquetes de botellas de cerámica con logo o nombre de cada invitado, por cotización sin compromiso (formulario de cotización).
 
-PAGO: con Mercado Pago en su página segura (tarjeta, OXXO y otros medios que ofrezca Mercado Pago). La tienda nunca ve la tarjeta. También se puede pedir por WhatsApp.
+PAGO: en una página de pago segura (Stripe) con tarjeta de crédito o débito, o en efectivo en OXXO con una ficha que vence en 3 días. Ahí mismo la persona pone nombre, teléfono y dirección de entrega. La tienda nunca ve la tarjeta. También se puede pedir por WhatsApp.
 ENVÍOS: ${SHIPPING_PUBLIC}
 CÓMO TOMARLO: en copita o jícara, a temperatura ambiente, a sorbos cortos; va bien con naranja y sal de gusano.
 

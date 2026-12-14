@@ -17,6 +17,8 @@
   const add = (id, qty = 1, custom = null) => { const k = keyOf(id, custom); const l = lines.find((x) => x.key === k); if (l) l.qty = Math.min(24, l.qty + qty); else lines.push({ key: k, id, qty, custom }); save(); track('Agregar al carrito', { producto: id, cantidad: qty }); };
   const count = () => lines.reduce((a, l) => a + l.qty, 0);
   const openCart = () => { drawer.classList.add('open'); scrim.classList.add('open'); lock(true); };
+  /* si alguien regresa de la página de pago sin terminar, le abrimos su carrito tal como lo dejó */
+  try { if (new URLSearchParams(location.search).get('carrito') === '1') { history.replaceState(null, '', location.pathname + location.hash); setTimeout(() => openCart(), 600); } } catch (e) {}
   window.LMU.cart = { add: (id, q = 1) => add(id, q), open: () => openCart(), count: () => lines.reduce((n, l) => n + l.qty, 0) };
   const closeCart = () => { drawer.classList.remove('open'); scrim.classList.remove('open'); lock(false); };
   const note = (m) => { const n = $('[data-note]', drawer); n.hidden = !m; n.textContent = m || ''; };
@@ -55,7 +57,7 @@
         if (res.ok && j.url) { track('Ir a pagar', { piezas: lines.reduce((n, l) => n + l.qty, 0) }); location.href = j.url; return; }
         note(j.error || 'No pudimos abrir el pago. Inténtalo otra vez o pídelo por WhatsApp.');
       } catch (err) { note('No pudimos conectar con el pago. Inténtalo otra vez o pídelo por WhatsApp.'); }
-      btn.disabled = false; btn.textContent = 'Pagar con Mercado Pago';
+      btn.disabled = false; btn.textContent = 'Ir a pagar';
     });
   }
   /* códigos de descuento (el servidor los vuelve a validar al cobrar) */

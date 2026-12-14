@@ -1,9 +1,10 @@
-const { CATALOG, LIMITS, json, readBody, supa, clean, guard } = require('./_lib');
-module.exports = async (req, res) => {
-  const token = process.env.MP_ACCESS_TOKEN;
-  if (!token) return json(res, 503, { error: 'Los pagos en línea se están configurando. Mientras, puedes pedir por WhatsApp.' });
-  const body = await guard(req, res, { max: 20, name: 'checkout' });
-  if (!body) return;
+/* Crea el pago. Usa Stripe si existe STRIPE_SECRET_KEY; si no, Mercado Pago (MP_ACCESS_TOKEN) como respaldo.
+   Con Stripe, la página de pago pide nombre, correo, teléfono y dirección de entrega, y acepta tarjeta, meses y OXXO
+   (los métodos se activan en el panel de Stripe → Settings → Payment methods). */
+const { CATALOG, LIMITS, json, supa, clean, guard } = require('./_lib');
+const { stripe } = require('./_stripe');
+
+const lineItems = (body) => {
   const raw = (Array.isArray(body.items) ? body.items : []).filter((i) => CATALOG[i.id] && Number(i.qty) > 0).slice(0, 20);
   let customErr = false;
   const lines = raw.map((i) => {
@@ -16,27 +17,68 @@ module.exports = async (req, res) => {
     }
     const price = Number(process.env[c.env] || c.price); // la variable de Vercel manda; si no existe, se usa el precio del catálogo
     const extra = custom ? ` (${custom.color}, "${custom.l1}")` : '';
-    return { mp: { id: i.id, title: (c.title + extra).slice(0, 250), quantity: Math.min(24, Math.floor(Number(i.qty))), unit_price: price, currency_id: 'MXN' }, custom };
+    return { id: i.id, title: (c.title + extra).slice(0, 250), quantity: Math.min(24, Math.floor(Number(i.qty))), unit_price: price, custom };
   });
-  if (customErr) return json(res, 400, { error: 'A tu cerámica le falta el nombre o la palabra principal.' });
   /* código de descuento: DISCOUNT_CODES="BIENVENIDO10:10,OTRO:15" en Vercel; si no existe, solo BIENVENIDO10 al 10% */
   const codes = Object.fromEntries(String(process.env.DISCOUNT_CODES || 'BIENVENIDO10:10').split(',').map((x) => x.trim().split(':')).filter((x) => x[0] && Number(x[1]) > 0).map(([k, v]) => [k.toUpperCase(), Math.min(50, Number(v))]));
   const code = String(body.code || '').trim().toUpperCase(), pct = codes[code] || 0;
-  if (pct) lines.forEach((l) => { l.mp.unit_price = Math.round(l.mp.unit_price * (100 - pct)) / 100; });
-  const items = lines.map((l) => l.mp);
-  if (!items.length) return json(res, 400, { error: 'Tu carrito está vacío.' });
-  if (items.some((i) => !(i.unit_price > 0))) return json(res, 503, { error: 'Falta configurar el precio de un producto. Pide por WhatsApp mientras.' });
-  const site = process.env.SITE_URL || `https://${req.headers.host}`;
-  const ref = 'LM-' + Date.now().toString(36).toUpperCase();
+  if (pct) lines.forEach((l) => { l.unit_price = Math.round(l.unit_price * (100 - pct)) / 100; });
+  return { lines, customErr, pct, code };
+};
+
+const viaStripe = async (req, res, site, ref, lines, pct, code) => {
+  /* Envío: si existe SHIPPING_MXN en Vercel (por ejemplo 250), se cobra esa tarifa fija;
+     SHIPPING_FREE_FROM (por ejemplo 2000) la vuelve gratis desde ese subtotal. Si no existe, el envío no se cobra en línea. */
+  const subtotal = lines.reduce((s, l) => s + l.unit_price * l.quantity, 0);
+  const ship = Number(process.env.SHIPPING_MXN || 0), freeFrom = Number(process.env.SHIPPING_FREE_FROM || 0);
+  const shipCost = ship > 0 && !(freeFrom > 0 && subtotal >= freeFrom) ? ship : 0;
+  const body = {
+    mode: 'payment', locale: 'es-419', client_reference_id: ref,
+    success_url: `${site}/gracias?status=approved&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${site}/?carrito=1`,
+    line_items: lines.map((l) => ({ quantity: l.quantity, price_data: { currency: 'mxn', unit_amount: Math.round(l.unit_price * 100), product_data: { name: l.title, metadata: { id: l.id } } } })),
+    shipping_address_collection: { allowed_countries: ['MX'] },
+    phone_number_collection: { enabled: true },
+    billing_address_collection: 'auto',
+    shipping_options: ship > 0 ? [{ shipping_rate_data: { type: 'fixed_amount', display_name: shipCost ? 'Envío por paquetería' : 'Envío gratis', fixed_amount: { amount: Math.round(shipCost * 100), currency: 'mxn' }, delivery_estimate: { minimum: { unit: 'business_day', value: 3 }, maximum: { unit: 'business_day', value: 8 } } } }] : undefined,
+    payment_method_options: { oxxo: { expires_after_days: 3 } },
+    custom_text: { submit: { message: 'Solo vendemos a mayores de edad. Al pagar confirmas que tienes 18 años o más.' }, shipping_address: { message: ship > 0 ? 'Enviamos a todo México por paquetería.' : 'Enviamos a todo México por paquetería. El costo de envío depende de tu código postal y te lo confirmamos antes de enviar.' } },
+    /* lo que va pintado en cada cerámica queda visible en el pago dentro de Stripe, aunque la base de datos no esté conectada */
+    metadata: Object.assign({ reference: ref, discount: pct ? code : '' }, ...lines.filter((l) => l.custom).map((l, k) => ({ [`ceramica_${k + 1}`]: [l.custom.color, l.custom.l1, l.custom.l2, l.custom.l3, l.custom.nota].filter(Boolean).join(' | ').slice(0, 480) }))),
+    payment_intent_data: { metadata: { reference: ref }, description: `Pedido ${ref}` }
+  };
+  const r = await stripe('checkout/sessions', { method: 'POST', body });
+  if (!r.ok || !r.data.url) { console.error('stripe', r.status, JSON.stringify(r.data.error || {}).slice(0, 300)); return json(res, 502, { error: 'El pago no respondió. Intenta de nuevo en un momento.' }); }
+  await supa('orders', { reference: ref, status: 'pendiente_pago', items: lines, discount_code: pct ? code : null, channel: 'web', stripe_session_id: r.data.id, total: subtotal + shipCost }).catch(() => {});
+  return json(res, 200, { url: r.data.url, reference: ref });
+};
+
+const viaMercadoPago = async (req, res, site, ref, lines, pct, code) => {
+  const token = process.env.MP_ACCESS_TOKEN;
   const pref = {
-    items, external_reference: ref, statement_descriptor: 'LOS MUERTOS',
+    items: lines.map((l) => ({ id: l.id, title: l.title, quantity: l.quantity, unit_price: l.unit_price, currency_id: 'MXN' })), external_reference: ref, statement_descriptor: 'LOS MUERTOS',
     back_urls: { success: `${site}/gracias?status=approved`, pending: `${site}/gracias?status=pending`, failure: `${site}/gracias?status=failure` },
-    auto_return: 'approved', notification_url: `${site}/api/mp-webhook`,
-    shipments: { mode: 'not_specified' }
+    auto_return: 'approved', notification_url: `${site}/api/mp-webhook`, shipments: { mode: 'not_specified' }
   };
   const r = await fetch('https://api.mercadopago.com/checkout/preferences', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(pref) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.init_point) return json(res, 502, { error: 'Mercado Pago no respondió. Intenta de nuevo en un momento.' });
-  await supa('orders', { reference: ref, status: 'pendiente_pago', items: lines.map((l) => ({ ...l.mp, custom: l.custom })), discount_code: pct ? code : null, channel: 'web', mp_preference_id: j.id }).catch(() => {});
+  await supa('orders', { reference: ref, status: 'pendiente_pago', items: lines, discount_code: pct ? code : null, channel: 'web', mp_preference_id: j.id }).catch(() => {});
   return json(res, 200, { url: j.init_point, reference: ref });
 };
+
+module.exports = async (req, res) => {
+  const useStripe = !!process.env.STRIPE_SECRET_KEY, useMP = !!process.env.MP_ACCESS_TOKEN;
+  if (!useStripe && !useMP) return json(res, 503, { error: 'Los pagos en línea se están configurando. Mientras, puedes pedir por WhatsApp.' });
+  const body = await guard(req, res, { max: 20, name: 'checkout' });
+  if (!body) return;
+  const { lines, customErr, pct, code } = lineItems(body);
+  if (customErr) return json(res, 400, { error: 'A tu cerámica le falta el nombre o la palabra principal.' });
+  if (!lines.length) return json(res, 400, { error: 'Tu carrito está vacío.' });
+  if (lines.some((l) => !(l.unit_price > 0))) return json(res, 503, { error: 'Falta configurar el precio de un producto. Pide por WhatsApp mientras.' });
+  const site = process.env.SITE_URL || `https://${req.headers.host}`;
+  const ref = 'LM-' + Date.now().toString(36).toUpperCase() + crypto_suffix();
+  return useStripe ? viaStripe(req, res, site, ref, lines, pct, code) : viaMercadoPago(req, res, site, ref, lines, pct, code);
+};
+
+function crypto_suffix() { return require('crypto').randomBytes(2).toString('hex').toUpperCase(); }

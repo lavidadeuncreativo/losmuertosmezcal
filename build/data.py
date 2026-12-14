@@ -61,7 +61,7 @@ NOTES = ['La casa de la abuela', '3:33 a.m.', 'La luz del pasillo', 'El camino d
          'La mecedora', 'El perro que no dejaba de ladrar', 'La foto borrosa', 'Pasos en el techo', 'La llamada sin nadie']
 
 TRUST = [
-    ('lock', 'Pago seguro', 'Lo cobra Mercado Pago. No vemos tu tarjeta.'),
+    ('lock', 'Pago seguro', 'Página de pago cifrada. No vemos tu tarjeta.'),
     ('box', 'Envío protegido', 'Si algo llega roto, lo resolvemos.'),
     ('brush', 'Prueba antes de pintar', 'Tu cerámica no se pinta sin tu sí.'),
     ('chat', 'Pide por WhatsApp', 'Si prefieres, armamos tu pedido por mensaje.'),
@@ -89,7 +89,7 @@ EVYM = dict(
 ANNOUNCE = [
     'Envíos a todo México',
     'Cerámica pintada a mano con el nombre que elijas',
-    'Pago seguro con Mercado Pago o pedido por WhatsApp',
+    'Pago seguro con tarjeta u OXXO, o pedido por WhatsApp',
 ]
 
 # Ensayo antes de la historia (texto de la familia)
@@ -152,7 +152,7 @@ FACTS = [
     ('Notas de cata', 'Mezcal cristalino con aromas ahumados, textura suave y peso ligero.'),
     ('Origen', 'Oaxaca, México. Mezcal artesanal con Denominación de Origen.'),
     ('Calificación', '4.6 de 5 con base en 5 reseñas de clientes.'),
-    ('Cómo comprar', 'En línea con Mercado Pago, con envío a todo México, o por WhatsApp.'),
+    ('Cómo comprar', 'En línea con tarjeta u OXXO, con envío a todo México, o por WhatsApp.'),
 ]
 
 # Redes del podcast: (clave, nombre, url o None si falta). Spotify y YouTube se activan desde config.js.
