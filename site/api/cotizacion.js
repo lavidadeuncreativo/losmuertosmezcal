@@ -1,10 +1,10 @@
 const { json, readBody, supa, clean, guard } = require('./_lib');
-/* Solicitud de cotización de paquete de botellas de cerámica (eventos, empresas, bodas). */
+/* Solicitud de cotización: paquetes de botellas de cerámica (eventos, empresas, bodas) o kits personalizados. */
 module.exports = async (req, res) => {
   const b = await guard(req, res, { max: 5, name: 'cotizacion' });
   if (!b) return;
   const row = {
-    qty: clean(b.qty, 8), color: clean(b.qcolor, 12), mode: clean(b.qmode, 12), occasion: clean(b.occ, 60),
+    tipo: b.qtipo === 'kit' ? 'kit' : 'ceramica', qty: clean(b.qty, 8), color: clean(b.qcolor, 12), mode: clean(b.qmode, 12), occasion: clean(b.occ, 60),
     event_date: /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') ? b.date : null,
     name: clean(b.name, 80), company: clean(b.company, 80), phone: clean(b.phone, 20).replace(/[^\d+ ]/g, ''),
     email: clean(b.email, 120).toLowerCase(), message: clean(b.msg, 500)

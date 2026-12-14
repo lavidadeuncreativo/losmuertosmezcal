@@ -27,11 +27,14 @@ const lineItems = (body) => {
 };
 
 const viaStripe = async (req, res, site, ref, lines, pct, code) => {
-  /* Envío: si existe SHIPPING_MXN en Vercel (por ejemplo 250), se cobra esa tarifa fija;
-     SHIPPING_FREE_FROM (por ejemplo 2000) la vuelve gratis desde ese subtotal. Si no existe, el envío no se cobra en línea. */
+  /* Envío: gratis desde SHIPPING_FREE_FROM (por defecto $1,250). Abajo de eso, el costo lo da la paquetería
+     (Tresguerras, desde el origen interno); mientras no esté conectada la cotización automática, se cobra SHIPPING_MXN
+     si existe, o se confirma con el cliente antes de enviar. */
   const subtotal = lines.reduce((s, l) => s + l.unit_price * l.quantity, 0);
-  const ship = Number(process.env.SHIPPING_MXN || 0), freeFrom = Number(process.env.SHIPPING_FREE_FROM || 0);
-  const shipCost = ship > 0 && !(freeFrom > 0 && subtotal >= freeFrom) ? ship : 0;
+  const freeFrom = Number(process.env.SHIPPING_FREE_FROM || 1250), flat = Number(process.env.SHIPPING_MXN || 0);
+  const isFree = subtotal >= freeFrom;
+  const shipCost = isFree ? 0 : flat;
+  const shipOption = isFree || flat > 0;
   const body = {
     mode: 'payment', locale: 'es-419', client_reference_id: ref,
     success_url: `${site}/gracias?status=approved&session_id={CHECKOUT_SESSION_ID}`,
@@ -40,9 +43,9 @@ const viaStripe = async (req, res, site, ref, lines, pct, code) => {
     shipping_address_collection: { allowed_countries: ['MX'] },
     phone_number_collection: { enabled: true },
     billing_address_collection: 'auto',
-    shipping_options: ship > 0 ? [{ shipping_rate_data: { type: 'fixed_amount', display_name: shipCost ? 'Envío por paquetería' : 'Envío gratis', fixed_amount: { amount: Math.round(shipCost * 100), currency: 'mxn' }, delivery_estimate: { minimum: { unit: 'business_day', value: 3 }, maximum: { unit: 'business_day', value: 8 } } } }] : undefined,
+    shipping_options: shipOption ? [{ shipping_rate_data: { type: 'fixed_amount', display_name: isFree ? 'Envío gratis' : 'Envío por paquetería', fixed_amount: { amount: Math.round(shipCost * 100), currency: 'mxn' } } }] : undefined,
     payment_method_types: ['card'],
-    custom_text: { submit: { message: 'Solo vendemos a mayores de edad. Al pagar confirmas que tienes 18 años o más.' }, shipping_address: { message: ship > 0 ? 'Enviamos a todo México por paquetería.' : 'Enviamos a todo México por paquetería. El costo de envío depende de tu código postal y te lo confirmamos antes de enviar.' } },
+    custom_text: { submit: { message: 'Solo vendemos a mayores de edad. Al pagar confirmas que tienes 18 años o más.' }, shipping_address: { message: isFree ? 'Tu envío es gratis. Enviamos a todo México por paquetería.' : (flat > 0 ? `Enviamos a todo México por paquetería. Envío gratis en compras desde $${freeFrom.toLocaleString('es-MX')}.` : `Enviamos a todo México por paquetería. El costo de envío depende de tu código postal y te lo confirmamos antes de enviar. Gratis en compras desde $${freeFrom.toLocaleString('es-MX')}.`) } },
     /* lo que va pintado en cada cerámica queda visible en el pago dentro de Stripe, aunque la base de datos no esté conectada */
     metadata: Object.assign({ reference: ref, discount: pct ? code : '' }, ...lines.filter((l) => l.custom).map((l, k) => ({ [`ceramica_${k + 1}`]: [l.custom.color, l.custom.l1, l.custom.l2, l.custom.l3, l.custom.nota].filter(Boolean).join(' | ').slice(0, 480) }))),
     payment_intent_data: { metadata: { reference: ref }, description: `Pedido ${ref}` }

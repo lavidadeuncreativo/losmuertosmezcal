@@ -69,6 +69,7 @@
   const inicio = () => bot('¿Para qué lo quieres?', [
     ['Para regalar', regalo], ['Para mí', paraMi], ['Para la ofrenda', ofrenda], ['Evento o empresa', evento]]);
   const regalo = () => bot('Buen detalle. ¿Qué tipo de regalo?', [
+    ['Un kit de regalo', kits],
     ['Que lleve su nombre', () => recomendar('ceramica', 'La botella de cerámica se pinta a mano con su nombre, una frase y una fecha. Antes de pintarla te mandamos una prueba para que la apruebes.')],
     ['Una botella especial', () => recomendar('blanca', 'La Etiqueta Blanca es Cuishé, un maguey que tarda más en madurar. Es la que elegimos para ocasiones especiales.')],
     ['Algo clásico que no falla', () => recomendar('negra', 'La Etiqueta Negra es Espadín: equilibrada y fácil de disfrutar, aunque no sepa mucho de mezcal.')]]);
@@ -83,7 +84,7 @@
     ['Ir a la cotización', cotizar], ['Mejor una sola botella', regalo]]);
   const dudas = () => bot('Claro. ¿Qué te gustaría saber?', [
     ['¿Es seguro pagar aquí?', () => respuesta('Sí. Pagas con tarjeta de crédito o débito en una página de pago segura. Nosotros nunca vemos los datos de tu tarjeta.')],
-    ['¿Cuánto cuesta el envío?', () => respuesta('Enviamos a todo México por paquetería. El costo depende de tu código postal. Si quieres saberlo antes de pagar, pregúntanos por WhatsApp.')],
+    ['¿Cuánto cuesta el envío?', () => respuesta(`Enviamos a todo México por paquetería. Es gratis en compras desde ${money(LM.freeShipFrom || 1250)}; abajo de eso, el costo depende de tu código postal.`)],
     ['¿Cuál es la diferencia?', () => respuesta(`Las dos son de 750 ml y 40% Alc. Vol. La Negra es Espadín (${money(P.negra.price)}): equilibrada y para compartir. La Blanca es Cuishé (${money(P.blanca.price)}): más escasa y herbal.`)],
     ['¿Y si llega roto?', () => respuesta('Mándanos una foto por WhatsApp en cuanto lo recibas y lo resolvemos contigo.')]]);
   const respuesta = (t) => bot(t, [['Otra duda', dudas], ['Ayúdame a elegir', inicio], ['Hablar con una persona', persona]]);
@@ -107,19 +108,21 @@
   };
   const go = (id, url) => { cerrar(); const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else location.href = url; };
   const personalizar = () => go('ceramica', '/ceramica#ceramica');
-  const cotizar = () => { cerrar(); const t = $('[data-pz-tab=evento]'); if (t) { t.click(); document.getElementById('cotizar').scrollIntoView({ behavior: 'smooth', block: 'start' }); } else location.href = '/ceramica#cotizar'; };
+  const cotizar = (kit) => { cerrar(); const k = kit === true && $('[data-kit-link]'); if (k) return k.click(); const t = $('[data-pz-tab=evento]'); if (t) { t.click(); document.getElementById('cotizar').scrollIntoView({ behavior: 'smooth', block: 'start' }); } else location.href = kit === true ? '/#kits' : '/ceramica#cotizar'; };
+  const kits = () => bot(['También armamos kits personalizados para regalar: tu mezcal con detalles a la medida de la ocasión.', 'Son por cotización. Dinos para quién es y cuántos necesitas, y te mandamos opciones y precio.'], [['Cotizar un kit', () => cotizar(true)], ['Mejor una botella', regalo]]);
 
   /* ---------- reglas para cuando no hay IA ---------- */
   const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const RULES = [
     [/menor|tengo 1[0-7]\b|soy menor/, () => respuesta('Solo vendemos a mayores de edad. Gracias por entenderlo.')],
-    [/envio|llega|tarda|entrega|paqueteria|cp\b|codigo postal|domicilio/, () => respuesta('Enviamos a todo México por paquetería. El costo depende de tu código postal. Las botellas salen cuando se confirma tu pago; la cerámica tarda más porque se pinta a mano.')],
+    [/envio|llega|tarda|entrega|paqueteria|cp\b|codigo postal|domicilio/, () => respuesta(`Enviamos a todo México por paquetería. Es gratis en compras desde ${money(LM.freeShipFrom || 1250)}; abajo de eso, el costo depende de tu código postal. Las botellas salen cuando se confirma tu pago; la cerámica tarda más porque se pinta a mano.`)],
     [/precio|cuanto cuesta|cuanto sale|costo|vale|barat|caro/, () => respuesta(`La Etiqueta Negra cuesta ${money(P.negra.price)}, la Blanca ${money(P.blanca.price)} y la cerámica personalizada ${money(P.ceramica.price)}.`)],
     [/roto|rompi|danad|quebr/, () => respuesta('Mándanos una foto por WhatsApp en cuanto lo recibas y lo resolvemos contigo.')],
     [/oxxo|efectivo|transfer|deposito/, () => respuesta('En línea se paga con tarjeta de crédito o débito. Si prefieres otra forma de pago, escríbenos por WhatsApp y lo vemos contigo.')],
     [/seguro|tarjeta|pago|pagar|mercado/, () => respuesta('Pagas con tarjeta de crédito o débito en una página de pago segura. Nosotros nunca vemos los datos de tu tarjeta.')],
     [/carrito|comprar ya|checkout/, pagar],
     [/ceramica|nombre|dedicatoria|personaliz|grabad|talavera/, () => recomendar('ceramica', 'La botella de cerámica se pinta a mano con su nombre, una frase y una fecha.')],
+    [/kit|canasta|caja de regalo|arcon/, kits],
     [/empresa|evento|boda|logo|paquete|mayoreo|cotiza|invitad|xv|bautizo/, evento],
     [/regal|cumple|aniversario|papa|mama|jefe|amig/, regalo],
     [/ofrenda|altar|muert|recordar|difunt/, ofrenda],
@@ -140,9 +143,11 @@
     if (a.tipo === 'agregar' && a.producto) { cart() && cart().add(a.producto, a.cantidad || 1); track('Asistente agregó', { producto: a.producto }); }
     else if (a.tipo === 'carrito') setTimeout(() => { cerrar(); cart() && cart().open(); }, 900);
     else if (a.tipo === 'personalizar') setTimeout(personalizar, 900);
-    else if (a.tipo === 'cotizar') setTimeout(cotizar, 900);
+    else if (a.tipo === 'cotizar') setTimeout(() => cotizar(/kit/i.test(String(lastAsk || ''))), 900);
   };
+  let lastAsk = '';
   const ask = async (v, fromChip) => {
+    lastAsk = v;
     if (!fromChip) say(esc(v), 'me', v);
     if (!state.ai) return rules(v);
     busy = true; quick.innerHTML = ''; const t = typing();
@@ -170,7 +175,7 @@
   const restore = () => {
     if (!state.log.length) return false;
     log.innerHTML = ''; state.log.forEach((m) => paint(m.html, m.who, false));
-    const map = { 'Ayúdame a elegir': inicio, 'Tengo una duda': dudas, 'Hablar con una persona': persona, 'Ir a pagar': pagar, 'Ir a la cotización': cotizar };
+    const map = { 'Ayúdame a elegir': inicio, 'Tengo una duda': dudas, 'Hablar con una persona': persona, 'Ir a pagar': pagar, 'Ir a la cotización': cotizar, 'Ver kits personalizados': kits, 'Cotizar un kit': () => cotizar(true), 'Un kit de regalo': kits };
     options((state.opts || []).length ? state.opts.map((l) => (map[l] ? [l, map[l]] : /^Pagar mi carrito/.test(l) ? [l, pagar] : l)) : base());
     return true;
   };

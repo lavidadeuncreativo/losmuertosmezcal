@@ -14,11 +14,13 @@ try { if (process.env.SHIP_ORIGINS) ORIGINS = JSON.parse(process.env.SHIP_ORIGIN
 const SHIPPING = {
   carrier: 'Tresguerras',          // paquetería habitual; puede cambiar según destino
   cobertura: 'Todo México',
-  costo: 'Depende del destino (código postal).',
+  costo: 'Depende del destino (código postal). Gratis desde $1,250 de compra.',
+  freeFrom: Number(process.env.SHIPPING_FREE_FROM || 1250),
+  rateOriginCp: process.env.SHIP_RATE_ORIGIN_CP || '62760', // las cotizaciones de Tresguerras se sacan desde este CP (privado)
   origins: ORIGINS
 };
 
 /* Lo que SÍ puede decir el asistente sobre envíos (sin origen). */
-const SHIPPING_PUBLIC = 'Enviamos a todo México por paquetería. El costo depende del código postal de destino. Las botellas salen cuando se confirma el pago; la cerámica tarda más porque se pinta a mano y antes se manda una prueba para aprobarla. Si algo llega roto, se manda una foto por WhatsApp y se resuelve.';
+const SHIPPING_PUBLIC = 'Enviamos a todo México por paquetería. El envío es gratis en compras desde $1,250; abajo de eso, el costo depende del código postal de destino. Las botellas salen cuando se confirma el pago; la cerámica tarda más porque se pinta a mano y antes se manda una prueba para aprobarla. Si algo llega roto, se manda una foto por WhatsApp y se resuelve.';
 
 module.exports = { SHIPPING, SHIPPING_PUBLIC };

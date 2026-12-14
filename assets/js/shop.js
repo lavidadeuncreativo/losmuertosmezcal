@@ -36,6 +36,14 @@
     const dr = $('[data-disc-row]', drawer); dr.hidden = !(pct && sub); if (pct && sub) { $('[data-disc]', drawer).textContent = '−' + money(disc); $('[data-code-name]', drawer).textContent = code + ' (' + pct + '%)'; }
     $('[data-code-form]', drawer).hidden = !!pct || !lines.length;
     $('[data-sub]', drawer).textContent = !lines.length ? '$0' : priced ? money(sub - disc) : 'Por confirmar';
+    /* barra de envío gratis: cuánto falta para llegar al mínimo */
+    const ff = Number(LM.freeShipFrom || 0), fb = $('[data-free]', drawer);
+    if (fb && ff && lines.length && priced) {
+      const net = sub - disc, left = Math.max(0, ff - net);
+      fb.hidden = false; fb.classList.toggle('ok', !left);
+      $('[data-free-t]', fb).textContent = left ? `Te faltan ${money(left)} para tu envío gratis.` : 'Tu envío es gratis.';
+      $('[data-free-b]', fb).style.width = Math.min(100, (net / ff) * 100) + '%';
+    } else if (fb) fb.hidden = true;
     $('[data-pay]', drawer).disabled = !lines.length; $('[data-wa]', drawer).hidden = !lines.length;
   };
   $$('[data-cart]').forEach((b) => b.addEventListener('click', openCart));
@@ -116,9 +124,13 @@
     const tabs = $$('[data-pz-tab]', pz.parentElement), q = $('[data-quote]', pz), qok = $('[data-q-ok]', pz), qerr = $('[data-q-err]', pz);
     const setTab = (v) => { pz.dataset.tab = v; tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.pzTab === v))); f.hidden = v !== 'uno'; if (q) q.hidden = v !== 'evento'; if (qok) qok.hidden = true; };
     tabs.forEach((b) => b.addEventListener('click', () => setTab(b.dataset.pzTab)));
-    if (location.hash === '#cotizar') setTab('evento');
+    if (location.hash === '#cotizar' || location.hash === '#kits') setTab('evento');
+    /* tipo de cotización: con "kit" se ocultan color y frente (son de la cerámica) y cambia la pregunta de cantidad */
+    const setTipo = (t) => { if (!q) return; const kit = t === 'kit'; $$('[data-cer-only]', q).forEach((x) => { x.hidden = kit; }); const l = $('[data-qty-l]', q); if (l) l.textContent = kit ? '¿Cuántos kits?' : '¿Cuántas botellas?'; let n = 0; $$('fieldset', q).forEach((fs) => { const bb = $('legend b', fs); if (bb && !fs.hidden) bb.textContent = ++n; }); const r = q.querySelector(`input[name=qtipo][value=${kit ? 'kit' : 'ceramica'}]`); if (r) r.checked = true; };
+    if (location.hash === '#kits') setTipo('kit');
+    $$('[data-kit-link]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); setTab('evento'); setTipo('kit'); document.getElementById('cotizar').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
     if (q) {
-      q.addEventListener('change', (e) => { if (e.target.name === 'qcolor') { f.color.value = e.target.value === 'negra' ? 'negra' : 'blanca'; upd(); } });
+      q.addEventListener('change', (e) => { if (e.target.name === 'qtipo') setTipo(e.target.value); if (e.target.name === 'qcolor') { f.color.value = e.target.value === 'negra' ? 'negra' : 'blanca'; upd(); } });
       q.addEventListener('submit', async (e) => {
         e.preventDefault(); qerr.hidden = true;
         const d = Object.fromEntries(new FormData(q).entries());
@@ -134,7 +146,7 @@
           const wa = window.LM && LM.whatsapp;
           qerr.hidden = false;
           qerr.textContent = wa ? 'No pudimos mandarla desde aquí. Te abrimos WhatsApp con tu solicitud lista.' : 'No pudimos mandar tu solicitud en este momento. Intenta de nuevo en unos minutos.';
-          if (wa) open(`https://wa.me/${wa}?text=${encodeURIComponent(`Hola, quiero cotizar ${d.qty} botellas de cerámica (${d.qcolor}, ${d.qmode}) para ${d.occ}${d.date ? ' el ' + d.date : ''}. Soy ${d.name}${d.company ? ' de ' + d.company : ''}. ${d.msg || ''}`)}`, '_blank', 'noopener');
+          if (wa) open(`https://wa.me/${wa}?text=${encodeURIComponent(`Hola, quiero cotizar ${d.qtipo === 'kit' ? d.qty + ' kits personalizados' : d.qty + ' botellas de cerámica (' + d.qcolor + ', ' + d.qmode + ')'} para ${d.occ}${d.date ? ' el ' + d.date : ''}. Soy ${d.name}${d.company ? ' de ' + d.company : ''}. ${d.msg || ''}`)}`, '_blank', 'noopener');
         } finally { btn.disabled = false; }
       });
       if (qok) $('[data-q-again]', qok).addEventListener('click', () => setTab('evento'));

@@ -65,3 +65,4 @@ alter table orders add column if not exists shipped_at timestamptz;
 alter table orders add column if not exists delivered_at timestamptz;
 alter table orders add column if not exists origin text; -- cdmx | cuernavaca (interno, nunca se muestra al cliente)
 create index if not exists orders_status_idx on orders (status, created_at desc);
+alter table cotizaciones add column if not exists tipo text default 'ceramica'; -- ceramica | kit

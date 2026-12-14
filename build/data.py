@@ -87,7 +87,7 @@ EVYM = dict(
 )
 
 ANNOUNCE = [
-    'Envíos a todo México',
+    'Envío gratis en compras desde $1,250',
     'Cerámica pintada a mano con el nombre que elijas',
     'Pago seguro con tarjeta, o pedido por WhatsApp',
 ]

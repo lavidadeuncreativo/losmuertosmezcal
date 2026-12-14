@@ -1275,3 +1275,10 @@ img[src*="/catrinas."]{object-position:50% 12%!important}
   86%,100%{opacity:0;filter:blur(16px);transform:translateY(-6%) scale(1.02)}
 }
 @media (prefers-reduced-motion:reduce){.gblur.play .gp,.f2-track,.f2-glow{animation:none}.gblur .gp{opacity:1;filter:none}}
+
+/* v23 · barra de envío gratis en el carrito */
+.fship{display:grid;gap:8px;padding:12px 14px;border-radius:12px;background:var(--bg3)}
+.fship p{margin:0;font-size:15px}
+.fship i{display:block;height:6px;border-radius:6px;background:var(--line);overflow:hidden}
+.fship b{display:block;height:100%;width:0;background:var(--red);border-radius:6px;transition:width .5s var(--o)}
+.fship.ok b{background:#3BA55C}.fship.ok p{color:#2E8A4B;font-weight:500}

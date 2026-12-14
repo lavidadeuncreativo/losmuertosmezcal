@@ -52,7 +52,8 @@ def card(pid):
 def labels():
     return f'''<section class="blk" id="tienda" aria-labelledby="h-tienda"><div class="wrap"><div class="head c"><h2 id="h-tienda" class="h2 rv">Dos etiquetas. <em>Un mismo mezcal.</em></h2><p class="intro rv">Lo que cambia es por quién brindas.</p></div>
 <div class="duo">{card('blanca')}{card('negra')}
-<a class="pcard wide rv" href="#ceramica"><div class="wv photo ceramica">{shot('ceramica', 'Dedicatoria')}</div><div class="pc"><span class="pill2">Edición especial</span><h3>Botella de cerámica personalizada</h3><p class="hook">Pintada a mano, con la dedicatoria que tú quieras. Blanca con azul talavera o negra con blanco, mismo precio.</p><p class="price" data-price="ceramica" style="margin:10px 0 0"></p><span class="btn red">Personalizar</span></div></a></div></div></section>'''
+<a class="pcard wide rv" href="#ceramica"><div class="wv photo ceramica">{shot('ceramica', 'Dedicatoria')}</div><div class="pc"><span class="pill2">Edición especial</span><h3>Botella de cerámica personalizada</h3><p class="hook">Pintada a mano, con la dedicatoria que tú quieras. Blanca con azul talavera o negra con blanco, mismo precio.</p><p class="price" data-price="ceramica" style="margin:10px 0 0"></p><span class="btn red">Personalizar</span></div></a>
+<a class="pcard wide kit rv" href="#cotizar" data-kit-link><div class="wv photo"><img class="shot" src="/assets/img/ph/caja-agave.webp" srcset="/assets/img/ph/t/caja-agave.webp 720w, /assets/img/ph/caja-agave.webp 1000w" sizes="(max-width:760px) 92vw, 45vw" alt="Kit de regalo de Los Muertos Mezcal" loading="lazy" decoding="async"><span class="shade" aria-hidden="true"></span></div><div class="pc"><span class="pill2">Nuevo</span><h3>Kits personalizados</h3><p class="hook">Arma un kit para regalar: tu mezcal acompañado de detalles a la medida de la ocasión. Dinos para quién es y te mandamos opciones y precio.</p><p class="price" style="margin:10px 0 0">Por cotización</p><span class="btn pri">Cotizar mi kit</span></div></a></div></div></section>'''
 
 OCC_WORD = {'boda': 'Boda', 'cumple': 'Cumpleaños', 'reunion': 'Reunión', 'muertos': 'Ofrenda', 'aniv': 'Memoria', 'despedida': 'Salud', 'regalo': 'Regalo'}
 
@@ -70,16 +71,19 @@ def occasions():
 <div class="tabs rv" role="tablist" aria-label="Ocasiones" data-occs>{tabs}</div><div class="opanels rv">{panels}</div></div></section>'''
 
 def quote_form():
-    qty = ''.join(f'<label><input type="radio" name="qty" value="{v}"{" checked" if v == "50" else ""}><span>{t}</span></label>' for v, t in (('20', '20'), ('50', '50'), ('100', '100'), ('100+', 'Más de 100')))
+    qty = ''.join(f'<label><input type="radio" name="qty" value="{v}"{" checked" if v == "50" else ""}><span>{t}</span></label>' for v, t in (('1-9', '1 a 9'), ('20', '20'), ('50', '50'), ('100', '100'), ('100+', 'Más de 100')))
     occ = ''.join(f'<option>{o}</option>' for o in ('Evento corporativo', 'Regalo a clientes o equipo', 'Boda', 'Aniversario o cumpleaños', 'Otro'))
     return f'''<form class="pz-form pz-quote" data-quote hidden novalidate><input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-<p class="qk">Para eventos corporativos, bodas o regalos a clientes. Dinos qué necesitas y te mandamos la cotización.</p>
-<fieldset><legend><b>1</b> ¿Cuántas botellas?</legend><div class="sw qty">{qty}</div></fieldset>
-<fieldset><legend><b>2</b> Color</legend><div class="sw">
+<p class="qk">Para kits de regalo, eventos corporativos, bodas o regalos a clientes. Dinos qué necesitas y te mandamos la cotización.</p>
+<fieldset class="qtipo"><legend>¿Qué quieres cotizar?</legend><div class="sw">
+<label><input type="radio" name="qtipo" value="ceramica" checked><span>Botellas de cerámica</span></label>
+<label><input type="radio" name="qtipo" value="kit"><span>Kits personalizados</span></label></div></fieldset>
+<fieldset><legend><b>1</b> <span data-qty-l>¿Cuántas botellas?</span></legend><div class="sw qty">{qty}</div></fieldset>
+<fieldset data-cer-only><legend><b>2</b> Color</legend><div class="sw">
 <label><input type="radio" name="qcolor" value="blanca" checked><span><i class="dot b"></i>Blanca con azul</span></label>
 <label><input type="radio" name="qcolor" value="negra"><span><i class="dot n"></i>Negra con blanco</span></label>
 <label><input type="radio" name="qcolor" value="mixta"><span>Mitad y mitad</span></label></div></fieldset>
-<fieldset><legend><b>3</b> ¿Qué lleva al frente?</legend><div class="sw">
+<fieldset data-cer-only><legend><b>3</b> ¿Qué lleva al frente?</legend><div class="sw">
 <label><input type="radio" name="qmode" value="logo" checked><span>Logo de la empresa</span></label>
 <label><input type="radio" name="qmode" value="texto"><span>Un mismo texto</span></label>
 <label><input type="radio" name="qmode" value="nombres"><span>Nombre de cada invitado</span></label></div></fieldset>
@@ -97,7 +101,7 @@ def quote_form():
 
 def personalizer(full=False, real=''):
     L = CUSTOM_LIMITS
-    return f'''<div class="pz-tabs" id="cotizar" role="tablist" aria-label="Tipo de pedido"><button type="button" role="tab" aria-selected="true" data-pz-tab="uno">Una botella para regalar</button><button type="button" role="tab" aria-selected="false" data-pz-tab="evento">Paquete para eventos y empresas</button></div>
+    return f'''<div class="pz-tabs" id="cotizar" role="tablist" aria-label="Tipo de pedido"><button type="button" role="tab" aria-selected="true" data-pz-tab="uno">Una botella para regalar</button><button type="button" role="tab" aria-selected="false" data-pz-tab="evento">Kits, eventos y empresas</button></div>
 <div class="pz" data-pz data-color="blanca" data-tab="uno">
 <div class="pz-prev" aria-live="polite"><div class="pz3d" data-3d></div>{real}<div class="tl pz-svg">{svg.vessel()}</div>
 <div class="pz-ctl"><span class="pz-badge">Vista previa · <span data-pz-colorname>Blanca con azul</span></span><span class="pz-hint">Arrástrala para girarla</span><span class="pz-faces"><button type="button" data-face="front">Frente</button><button type="button" data-face="back">Reverso</button></span></div></div>

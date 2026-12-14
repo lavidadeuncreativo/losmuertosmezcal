@@ -31,7 +31,7 @@ def drawer():
 <div class="items"></div><div class="df"><form class="code" data-code-form><label class="sr" for="cd">Código de descuento</label><input id="cd" name="code" placeholder="Código de descuento" autocomplete="off"><button class="btn sec sm" type="submit">Aplicar</button></form>
 <div class="disc" data-disc-row hidden><span>Descuento <b data-code-name></b> <button type="button" class="ul small" data-code-rm>quitar</button></span><span data-disc></span></div>
 <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="mono">Total</span><span data-sub class="serif" style="font-size:30px">$0</span></div>
-<p class="dim" style="margin:0;font-size:15px">El envío se calcula al pagar. Solo para mayores de 18 años.</p><p class="msg err" data-note hidden></p>
+<div class="fship" data-free hidden><p data-free-t></p><i><b data-free-b></b></i></div><p class="dim" style="margin:0;font-size:15px">Envío gratis en compras desde $1,250. Solo para mayores de 18 años.</p><p class="msg err" data-note hidden></p>
 <button class="btn pri big" type="button" data-pay>Ir a pagar</button><a class="btn sec big" data-wa href="#" target="_blank" rel="noopener" hidden>Prefiero pedir por WhatsApp</a></div></aside>'''
 
 def loader():
