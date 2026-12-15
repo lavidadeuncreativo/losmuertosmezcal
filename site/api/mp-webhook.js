@@ -21,7 +21,7 @@ module.exports = async (req, res) => {
   const p = await r.json().catch(() => ({}));
   if (p.external_reference && url && key) {
     const status = p.status === 'approved' ? 'nuevo' : p.status === 'rejected' ? 'pago_rechazado' : 'pendiente_pago';
-    await fetch(`${url}/rest/v1/orders?reference=eq.${encodeURIComponent(p.external_reference)}`, { method: 'PATCH', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    await fetch(`${url}/rest/v1/orders?reference=eq.${encodeURIComponent(p.external_reference)}`, { method: 'PATCH', headers: require('./_lib').sbHeaders(key, { 'Content-Type': 'application/json' }),
       body: JSON.stringify({ status, mp_payment_id: String(p.id), total: p.transaction_amount, customer_email: p.payer && p.payer.email, paid_at: p.date_approved || null }) }).catch(() => {});
   }
   return json(res, 200, { ok: true });

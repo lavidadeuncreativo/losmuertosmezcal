@@ -43,17 +43,19 @@ const readBody = async (req) => {
 const supa = async (table, row) => {
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return { ok: false, missing: true };
-  const r = await fetch(`${url}/rest/v1/${table}`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(row) });
+  const r = await fetch(`${url}/rest/v1/${table}`, { method: 'POST', headers: sbHeaders(key, { 'Content-Type': 'application/json', Prefer: 'return=minimal' }), body: JSON.stringify(row) });
   return { ok: r.ok, status: r.status, text: r.ok ? '' : await r.text() };
 };
 /* petición general a Supabase (GET, PATCH...) con la llave del servidor */
 const sb = async (path, { method = 'GET', body, prefer = 'return=minimal' } = {}) => {
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return { ok: false, missing: true, data: null };
-  const r = await fetch(`${url}/rest/v1/${path}`, { method, headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: prefer }, body: body ? JSON.stringify(body) : undefined }).catch(() => null);
+  const r = await fetch(`${url}/rest/v1/${path}`, { method, headers: sbHeaders(key, Object.assign({ 'Content-Type': 'application/json' }, prefer ? { Prefer: prefer } : {})), body: body ? JSON.stringify(body) : undefined }).catch(() => null);
   if (!r) return { ok: false, status: 0, data: null };
   const t = await r.text(); let data = null; try { data = t ? JSON.parse(t) : null; } catch (e) {}
   return { ok: r.ok, status: r.status, data };
 };
+/* headers para Supabase: la clave nueva (sb_secret_...) va solo en apikey; la clásica (JWT eyJ...) también en Authorization */
+const sbHeaders = (key, extra) => Object.assign({ apikey: key }, /^eyJ/.test(key) ? { Authorization: `Bearer ${key}` } : {}, extra);
 const clean = (v, n) => String(v || '').trim().slice(0, n);
-module.exports = { CATALOG, LIMITS, json, readBody, supa, sb, clean, guard, ipOf };
+module.exports = { CATALOG, LIMITS, json, readBody, supa, sb, sbHeaders, clean, guard, ipOf };
