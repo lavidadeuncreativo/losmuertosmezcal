@@ -18,7 +18,7 @@ const sameSite = (req) => {
   const host = req.headers['x-forwarded-host'] || req.headers.host || '';
   const src = req.headers.origin || req.headers.referer || '';
   if (!src) return false;
-  try { const u = new URL(src); return u.host === host || allowed.includes(u.origin) || (process.env.VERCEL_ENV !== 'production' && /\.vercel\.app$/.test(u.host)); } catch (e) { return false; }
+  try { const u = new URL(src); return u.host === host || allowed.includes(u.origin) || (process.env.VERCEL_ENV !== 'production' && /\.vercel\.app$/.test(u.host)) || /^([a-z0-9-]+\.)?losmuertosmezcal\.pages\.dev$/.test(u.host); } catch (e) { return false; }
 };
 const limited = (key, max, windowMs) => {
   const now = Date.now(), arr = (HITS.get(key) || []).filter((t) => now - t < windowMs);

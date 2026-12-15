@@ -56,3 +56,10 @@ Sitio estático + funciones de servidor en Vercel. Sin frameworks: se publica ta
 - Envío por zona por defecto: 1 $170 · 2 $220 · 3 $270 · 4 $310 · 5 $350 (gratis desde $1,250). Cámbialo con `SHIPPING_ZONES`.
 - `/api/ping` corre una vez al día (vercel.json → crons) para que Supabase gratis no se pause.
 - Variables que pega la persona dueña (son secretas): `SUPABASE_SERVICE_ROLE_KEY`, `STRIPE_WEBHOOK_SECRET`.
+
+## Publicar gratis en Cloudflare Pages
+- Conectar el repo en Cloudflare → Workers & Pages → Create → Pages → Connect to Git.
+- Build command: `node cf/build.mjs` · Build output directory: `dist` · Root directory: vacío.
+- Las funciones están en `functions/api/[[path]].js` y usan el mismo código de `site/api` (adaptador req/res).
+- `wrangler.toml` activa `nodejs_compat`. Las variables secretas se pegan en Settings → Variables and Secrets.
+- La revisión diaria de Supabase corre con GitHub Actions (`.github/workflows/ping.yml`).

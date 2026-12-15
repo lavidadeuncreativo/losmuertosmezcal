@@ -1,0 +1,11 @@
+# Una vez al día visita /api/ping para que la base de datos gratis de Supabase no se pause por inactividad. Gratis con GitHub Actions.
+name: ping-diario
+on:
+  schedule:
+    - cron: '17 15 * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS --max-time 30 https://losmuertosmezcal.mx/api/ping

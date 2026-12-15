@@ -6,3 +6,7 @@ __pycache__/
 node_modules/
 site/_render.html
 .DS_Store
+dist/
+node_modules/
+.wrangler/
+.dev.vars

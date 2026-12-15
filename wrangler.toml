@@ -1,0 +1,6 @@
+# Cloudflare Pages · losmuertosmezcal.mx (plan gratis)
+# En el panel de Cloudflare: Build command = node cf/build.mjs · Build output = dist · Root directory = (vacío)
+name = "losmuertosmezcal"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
