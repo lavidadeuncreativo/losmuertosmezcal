@@ -4,3 +4,7 @@ name = "losmuertosmezcal"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
+
+# Variables que no son secretas (las claves secretas se pegan en el panel de Cloudflare como "Secret")
+[vars]
+SUPABASE_URL = "https://iypwmqlitgizzcuykefz.supabase.co"
