@@ -5,7 +5,7 @@ Sitio estático + funciones de servidor en Vercel. Sin frameworks: se publica ta
 ## Publicar (15 minutos)
 1. Sube esta carpeta a un repo nuevo en GitHub (losmuertos-mezcal).
 2. En Vercel: Add New Project → importa el repo → Framework: Other → Deploy.
-3. En Supabase: SQL Editor → pega `supabase/schema.sql` → Run.
+3. En Supabase: SQL Editor → pega `supabase/schema.sql` (está en la raíz del repo, fuera de la carpeta pública) → Run.
 4. En Vercel → Settings → Environment Variables:
    - STRIPE_SECRET_KEY = llave secreta de Stripe (Developers → API keys). Empieza con sk_test_ en pruebas y sk_live_ en real.
    - STRIPE_WEBHOOK_SECRET = secreto del webhook (Developers → Webhooks → tu destino → Signing secret, empieza con whsec_)

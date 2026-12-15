@@ -16,11 +16,11 @@
   const keyOf = (id, c) => id + (c ? '|' + [c.mezcal, c.color, c.l1, c.l2, c.l3, c.nota].join('|') : '');
   const add = (id, qty = 1, custom = null) => { const k = keyOf(id, custom); const l = lines.find((x) => x.key === k); if (l) l.qty = Math.min(24, l.qty + qty); else lines.push({ key: k, id, qty, custom }); save(); track('Agregar al carrito', { producto: id, cantidad: qty }); };
   const count = () => lines.reduce((a, l) => a + l.qty, 0);
-  const openCart = () => { drawer.classList.add('open'); scrim.classList.add('open'); lock(true); };
+  const openCart = () => { drawer.classList.add('open'); scrim.classList.add('open'); document.body.classList.add('cart-open'); lock(true); };
   /* si alguien regresa de la página de pago sin terminar, le abrimos su carrito tal como lo dejó */
   try { if (new URLSearchParams(location.search).get('carrito') === '1') { history.replaceState(null, '', location.pathname + location.hash); setTimeout(() => openCart(), 600); } } catch (e) {}
   window.LMU.cart = { add: (id, q = 1) => add(id, q), open: () => openCart(), count: () => lines.reduce((n, l) => n + l.qty, 0) };
-  const closeCart = () => { drawer.classList.remove('open'); scrim.classList.remove('open'); lock(false); };
+  const closeCart = () => { drawer.classList.remove('open'); scrim.classList.remove('open'); document.body.classList.remove('cart-open'); lock(false); };
   const note = (m) => { const n = $('[data-note]', drawer); n.hidden = !m; n.textContent = m || ''; };
   const mini = (color) => `<svg viewBox="40 10 140 400" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4"><rect x="96" y="20" width="28" height="32" rx="4"/><path d="M96 60h28v52c0 12 38 24 38 66v214c0 10-8 18-18 18H76c-10 0-18-8-18-18V178c0-42 38-54 38-66Z"/></g><rect x="66" y="206" width="88" height="152" fill="${color === 'negra' ? '#0A0A0A' : '#EFEAE0'}" stroke="currentColor" stroke-width="2"/><path d="M110 236a22 22 0 0 1 0 44Z" fill="#D91E18"/></svg>`;
   /* la cerámica cuesta según el mezcal que lleva (Espadín o Cuishé) */

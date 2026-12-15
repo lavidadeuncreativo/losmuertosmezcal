@@ -146,6 +146,11 @@
       "source": "/cart-page",
       "destination": "/",
       "permanent": true
+    },
+    {
+      "source": "/blog/post/:slug*",
+      "destination": "/blog",
+      "permanent": true
     }
   ],
   "headers": [

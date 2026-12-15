@@ -1333,3 +1333,6 @@ img[src*="/catrinas."]{object-position:50% 12%!important}
 .kb-f .fld{margin-bottom:12px}
 .kb-f .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:560px){.kb-f .g2{grid-template-columns:1fr}}
+
+/* v24: con el carrito abierto, el asistente no tapa el botón de pagar */
+body.cart-open .asst{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility 0s .2s}
