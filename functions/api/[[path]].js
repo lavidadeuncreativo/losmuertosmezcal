@@ -7,13 +7,16 @@ import cupon from '../../site/api/cupon.js';
 import envio from '../../site/api/envio.js';
 import estado from '../../site/api/estado.js';
 import expediente from '../../site/api/expediente.js';
+import foto from '../../site/api/foto.js';
 import mpWebhook from '../../site/api/mp-webhook.js';
+import panel from '../../site/api/panel.js';
+import pedido from '../../site/api/pedido.js';
 import ping from '../../site/api/ping.js';
 import review from '../../site/api/review.js';
 import stripeWebhook from '../../site/api/stripe-webhook.js';
 import subscribe from '../../site/api/subscribe.js';
 
-const H = { asistente, checkout, cotizacion, cupon, envio, estado, expediente, 'mp-webhook': mpWebhook, ping, review, 'stripe-webhook': stripeWebhook, subscribe };
+const H = { asistente, checkout, cotizacion, cupon, envio, estado, expediente, foto, 'mp-webhook': mpWebhook, panel, pedido, ping, review, 'stripe-webhook': stripeWebhook, subscribe };
 
 export async function onRequest({ request, env, params }) {
   const name = [].concat(params.path || []).join('/');

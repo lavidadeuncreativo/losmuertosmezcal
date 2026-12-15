@@ -58,4 +58,4 @@ const sb = async (path, { method = 'GET', body, prefer = 'return=minimal' } = {}
 /* headers para Supabase: la clave nueva (sb_secret_...) va solo en apikey; la clásica (JWT eyJ...) también en Authorization */
 const sbHeaders = (key, extra) => Object.assign({ apikey: key }, /^eyJ/.test(key) ? { Authorization: `Bearer ${key}` } : {}, extra);
 const clean = (v, n) => String(v || '').trim().slice(0, n);
-module.exports = { CATALOG, LIMITS, json, readBody, supa, sb, sbHeaders, clean, guard, ipOf };
+module.exports = { CATALOG, LIMITS, json, readBody, supa, sb, sbHeaders, clean, guard, ipOf, sameSite, limited };

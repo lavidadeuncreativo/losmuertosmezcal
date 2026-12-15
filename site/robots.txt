@@ -2,6 +2,8 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /gracias
+Disallow: /panel
+Disallow: /pedido
 
 # Archivos para asistentes de IA
 # https://losmuertosmezcal.mx/llms.txt

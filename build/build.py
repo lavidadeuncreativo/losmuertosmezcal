@@ -94,6 +94,30 @@ def expedientes():
 def simple(path, title, inner, desc):
     return shell(f'{title.replace("<em>", "").replace("</em>", "")} · Los Muertos Mezcal', desc, f'<div class="wrap legalp"><h1>{title}</h1>{inner}</div>', path, show_bar=False)
 
+
+def bare(title, body, css_js):
+    """Páginas internas (panel y seguimiento): sin menú, sin carrito, sin indexar."""
+    from components import V
+    return f'''<!DOCTYPE html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{title}</title><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#F4F1EC">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/css/panel.css?v={V}"></head><body>{body}<script src="/assets/js/{css_js}.js?v={V}" defer></script></body></html>'''
+
+def panel_page():
+    body = ('<div class="login" id="login" hidden><form id="lg-f"><h1>Pedidos</h1><p class="dim" style="margin:0">Panel de Los Muertos Mezcal.</p>'
+            '<label class="sr" for="lg-p">Contraseña</label><input id="lg-p" type="password" autocomplete="current-password" placeholder="Contraseña" required>'
+            '<button class="btn" type="submit">Entrar</button><p class="msg" id="lg-msg" aria-live="polite"></p></form></div>'
+            '<div id="app" hidden><div class="top"><div class="in"><h1>Pedidos<small>Los Muertos</small></h1>'
+            '<button class="btn sec" type="button" id="reload">Actualizar</button><button class="lnk" type="button" id="out">Salir</button></div></div>'
+            '<main class="main"><p class="hint" id="hint"></p><div class="bar"><div class="tabs" id="tabs" role="tablist" aria-label="Filtrar pedidos"></div>'
+            '<input type="search" id="q" placeholder="Buscar nombre, pedido, teléfono o guía" aria-label="Buscar pedidos"></div><div class="list" id="list"></div></main></div>'
+            '<div class="scrim" id="scrim" hidden></div><aside class="sheet" id="sheet" hidden aria-label="Pedido"><div class="sh-t"><button type="button" id="sh-x">Cerrar</button></div><div id="sh-body"></div></aside>'
+            '<div class="toast" id="toast" role="status" aria-live="polite"></div>')
+    return bare('Pedidos · Los Muertos Mezcal', body, 'panel')
+
+def pedido_page():
+    body = f'<main class="trk-p"><header><a href="/" aria-label="Los Muertos Mezcal">{svg.logo("lg", "Los Muertos Mezcal")}</a></header><div class="trk" id="trk"><p class="dim">Cargando tu pedido…</p></div></main>'
+    return bare('Tu pedido · Los Muertos Mezcal', body, 'pedido')
+
 PAGES = {
     'index.html': home, 'etiqueta-blanca.html': lambda: label_page('blanca'), 'etiqueta-negra.html': lambda: label_page('negra'),
     'ceramica.html': ceramic_page, 'expedientes.html': expedientes, 'blog.html': blog_index,
@@ -102,6 +126,7 @@ PAGES = {
     'terminos.html': lambda: simple('/terminos', 'Términos y <em>condiciones</em>', '<p>La tienda losmuertosmezcal.mx la opera Casa Mezcalera Mi Pueblo, S.A. de C.V., con la marca Los Muertos Mezcal.</p><h2>Solo mayores de edad</h2><p>Vendemos y entregamos únicamente a personas de 18 años o más. Al comprar confirmas que lo eres; al recibir te pueden pedir identificación.</p><h2>Precios y pago</h2><p>Los precios están en pesos mexicanos. El pago se hace con tarjeta de crédito o débito en una página segura de Stripe; nosotros no vemos ni guardamos los datos de tu tarjeta.</p><h2>Envíos</h2><p>Enviamos por paquetería. El envío es gratis en compras desde $1,250; abajo de eso, el costo depende del estado y se calcula con tu código postal antes de pagar. Hay zonas donde la paquetería no entrega por seguridad; el sitio te avisa antes de cobrar.</p><h2>Cupón para tu próxima compra</h2><p>Cada compra pagada en línea te da un código de 10% para tu siguiente compra en este sitio. Es de un solo uso, queda ligado a los datos de quien compró, se aplica sobre los productos (no sobre el envío), no se junta con otros códigos y no se cambia por dinero.</p><h2>Cerámica personalizada</h2><p>Antes de pintarla te mandamos una prueba para que la apruebes. Como se hace con tu dedicatoria, una vez aprobada y pintada no se puede cambiar ni cancelar.</p><h2>Cancelaciones</h2><p>Si necesitas cancelar un pedido antes de que salga, escríbenos por WhatsApp y te devolvemos el pago a la misma tarjeta.</p><h2>Si algo llega mal</h2><p>Mándanos una foto por WhatsApp en cuanto lo recibas y lo resolvemos contigo.</p><p class="small dim">El abuso en el consumo de este producto es nocivo para la salud. Última actualización: diciembre de 2026.</p>', 'Términos y condiciones de compra en Los Muertos Mezcal.'),
     'privacidad.html': lambda: simple('/privacidad', 'Aviso de <em>privacidad</em>', '<p>Casa Mezcalera Mi Pueblo, S.A. de C.V., que vende con la marca Los Muertos Mezcal, es responsable de tus datos personales.</p><h2>Qué datos usamos</h2><p>Nombre, correo, teléfono y dirección de entrega; en la cerámica, el mensaje que pides pintar; en cotizaciones, los datos que nos escribes; y, si participas en Expedientes, tu historia.</p><h2>Para qué</h2><p>Para procesar y enviar tus pedidos, confirmar contigo la cerámica antes de pintarla, responder cotizaciones, avisarte si ganas el concurso Expedientes y, solo si te suscribes, mandarte novedades. Puedes dejar de recibirlas cuando quieras.</p><h2>Con quién se comparten</h2><p>Solo con quien lo necesita para cumplir tu pedido: la plataforma de pago (Stripe), que procesa tu tarjeta sin que nosotros veamos sus datos, y la paquetería que entrega. No vendemos tus datos.</p><h2>Tu fecha de nacimiento</h2><p>Solo se usa para confirmar en tu navegador que eres mayor de edad. No la guardamos.</p><h2>Medición del sitio</h2><p>Medimos visitas de forma anónima y sin cookies de rastreo.</p><h2>Tus derechos</h2><p>Puedes pedir acceder, corregir, cancelar u oponerte al uso de tus datos escribiéndonos por WhatsApp. Te respondemos por el mismo medio.</p><p class="small dim">Última actualización: diciembre de 2026.</p>', 'Aviso de privacidad.'),
     'bases.html': lambda: simple('/bases', 'Bases del <em>concurso</em>', '<ol style="line-height:1.9"><li>Participan personas mayores de 18 años con domicilio en México.</li><li>Se participa mandando una historia original desde la página Expedientes.</li><li>Al participar autorizas que tu historia se cuente en el podcast Entre Vivos y Muertos, con o sin tu nombre, como elijas.</li><li>Las fechas de la convocatoria, el premio y la forma de elegir al ganador se anuncian en nuestras redes y en esta página antes de cada edición.</li></ol>', 'Bases del concurso Expedientes.'),
+    'panel.html': panel_page, 'pedido.html': pedido_page,
     '404.html': lambda: simple('/404', 'Esta página ya pasó <em>a mejor vida.</em>', '<p class="dim" style="font-size:20px">La buscamos hasta en el panteón y nada.</p><p><a class="btn pri big" href="/">Regresar al inicio</a></p>', 'Página no encontrada.'),
 }
 
@@ -112,7 +137,7 @@ if __name__ == '__main__':
     for n, fn in PAGES.items():
         open(os.path.join(OUT, n), 'w', encoding='utf-8').write(fn())
     urls = ['/', '/etiqueta-blanca', '/etiqueta-negra', '/ceramica', '/blog'] + [f"/blog/{a['slug']}" for a in BLOG] + ['/expedientes', '/envios', '/terminos', '/privacidad', '/bases']
-    open(os.path.join(OUT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /gracias\n\n# Archivos para asistentes de IA\n# {SITE}/llms.txt\n# {SITE}/llms-full.txt\n\nSitemap: {SITE}/sitemap.xml\n')
+    open(os.path.join(OUT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /gracias\nDisallow: /panel\nDisallow: /pedido\n\n# Archivos para asistentes de IA\n# {SITE}/llms.txt\n# {SITE}/llms-full.txt\n\nSitemap: {SITE}/sitemap.xml\n')
     open(os.path.join(OUT, 'manifest.webmanifest'), 'w', encoding='utf-8').write(json.dumps({
         "name": "Los Muertos Mezcal", "short_name": "Los Muertos", "lang": "es-MX", "start_url": "/", "scope": "/", "display": "standalone",
         "background_color": "#F4F1EC", "theme_color": "#F4F1EC", "description": "Mezcal artesanal de Oaxaca. Etiqueta Blanca, Etiqueta Negra y cerámica pintada a mano.",

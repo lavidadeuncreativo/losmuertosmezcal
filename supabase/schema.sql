@@ -81,3 +81,14 @@ create table if not exists cupones (
 alter table cupones enable row level security;
 create index if not exists cupones_email_idx on cupones (lower(customer_email));
 alter table orders add column if not exists next_coupon text;
+
+-- v25 · Panel de pedidos (losmuertosmezcal.mx/panel)
+alter table orders add column if not exists photos jsonb not null default '[]'::jsonb;   -- fotos de guía y paquete [{path, kind, at}]
+alter table orders add column if not exists history jsonb not null default '[]'::jsonb;  -- cambios de estado, guías y mensajes enviados
+alter table orders add column if not exists tracking_url text;                           -- liga de rastreo pegada a mano (opcional)
+alter table orders add column if not exists internal_note text;                          -- nota interna, nunca la ve el cliente
+alter table orders add column if not exists track_token text;                            -- liga privada de seguimiento /pedido?t=...
+create unique index if not exists orders_track_token_idx on orders (track_token);
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('envios', 'envios', false, 3145728, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do nothing;

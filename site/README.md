@@ -63,3 +63,10 @@ Sitio estático + funciones de servidor en Vercel. Sin frameworks: se publica ta
 - Las funciones están en `functions/api/[[path]].js` y usan el mismo código de `site/api` (adaptador req/res).
 - `wrangler.toml` activa `nodejs_compat`. Las variables secretas se pegan en Settings → Variables and Secrets.
 - La revisión diaria de Supabase corre con GitHub Actions (`.github/workflows/ping.yml`).
+
+## v25 · Panel de pedidos (/panel) y seguimiento (/pedido)
+- Entrar: losmuertosmezcal.mx/panel con la contraseña `PANEL_PASSWORD` (Secret en Cloudflare, mínimo 10 caracteres). Cambiarla cierra todas las sesiones.
+- Qué hace: lista de pedidos por estado, ficha con datos del comprador, estados (Nuevo → Preparando → Enviado → Entregado, o Cancelado), paquetería y guía, fotos de guía y paquete (se achican en el teléfono y se guardan en Supabase Storage, bucket privado `envios`), nota interna, historial y mensajes de WhatsApp listos para mandar con un toque (wa.me, $0).
+- El cliente ve su pedido en /pedido?t=TOKEN (liga privada por pedido): estado, guía, rastreo y fotos. Nunca ve dirección, correo, teléfono ni pago.
+- Base de datos: correr el bloque "v25" de supabase/schema.sql una vez.
+- Código: site/api/panel.js, pedido.js, foto.js, _panel.js · assets/js/panel.js, pedido.js · assets/css/panel.css.
