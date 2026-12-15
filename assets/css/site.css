@@ -1327,3 +1327,9 @@ img[src*="/catrinas."]{object-position:50% 12%!important}
 .kb-f .sw span{height:auto;min-height:50px;padding:10px 16px;line-height:1.25}
 .kb-f input[type=checkbox]:checked+span::before{content:"✓";font-weight:700}
 @media (max-width:860px){.kb-pics{grid-template-columns:1fr}.kb-pics img:not(:first-child){display:none}}
+.kb-inc{margin:8px 0 14px;padding:0;list-style:none;display:grid;gap:8px}
+.kb-inc li{position:relative;padding-left:26px;font-size:16px}
+.kb-inc li::before{content:"";position:absolute;left:4px;top:.55em;width:10px;height:10px;border-radius:50%;background:var(--red)}
+.kb-f .fld{margin-bottom:12px}
+.kb-f .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.kb-f .g2{grid-template-columns:1fr}}

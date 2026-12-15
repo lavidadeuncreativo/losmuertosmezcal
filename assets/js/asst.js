@@ -109,7 +109,7 @@
   const go = (id, url) => { cerrar(); const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else location.href = url; };
   const personalizar = () => go('ceramica', '/ceramica#ceramica');
   const cotizar = (kit) => { cerrar(); const k = kit === true && $('[data-kit-link]'); if (k) return k.click(); const t = $('[data-pz-tab=evento]'); if (t) { t.click(); document.getElementById('cotizar').scrollIntoView({ behavior: 'smooth', block: 'start' }); } else location.href = kit === true ? '/#kits' : '/ceramica#cotizar'; };
-  const kits = () => bot(['Armamos kits de regalo: caja de madera grabada con tu mezcal, mezcaleros de barro pintados a mano y platito para la naranja y la sal.', 'El de 1 Espadín con todo sale en unos $1,400. Tú eliges qué lleva y ves el precio al momento.'], [['Armar mi kit', () => cotizar(true)], ['Mejor una botella', regalo]]);
+  const kits = () => bot(['Armamos kits de regalo: caja de madera grabada con tu mezcal, mezcaleros de barro pintados a mano y platito para la naranja y la sal.', 'Se cotizan por WhatsApp porque cada uno varía: 1 o 2 botellas, con o sin mezcaleros. Uno con Espadín, mezcaleros y platito sale en unos $1,400.'], [['Cotizar mi kit', () => cotizar(true)], ['Mejor una botella', regalo]]);
 
   /* ---------- reglas para cuando no hay IA ---------- */
   const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');

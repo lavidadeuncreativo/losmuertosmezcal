@@ -53,7 +53,7 @@ def labels():
     return f'''<section class="blk" id="tienda" aria-labelledby="h-tienda"><div class="wrap"><div class="head c"><h2 id="h-tienda" class="h2 rv">Dos etiquetas. <em>Un mismo mezcal.</em></h2><p class="intro rv">Lo que cambia es por quién brindas.</p></div>
 <div class="duo">{card('blanca')}{card('negra')}
 <a class="pcard wide rv" href="#ceramica"><div class="wv photo ceramica">{shot('ceramica', 'Dedicatoria')}</div><div class="pc"><span class="pill2">Edición especial</span><h3>Botella de cerámica personalizada</h3><p class="hook">Pintada a mano, con la dedicatoria que tú quieras. Blanca con azul talavera o negra con blanco. Con Espadín o con Cuishé.</p><p class="price" data-price="ceramica" style="margin:10px 0 0"></p><span class="btn red">Personalizar</span></div></a>
-<a class="pcard wide kit rv" href="#kits" data-kit-link><div class="wv photo"><img class="shot" src="/assets/img/ph/kit-abierto.webp" srcset="/assets/img/ph/t/kit-abierto.webp 720w, /assets/img/ph/kit-abierto.webp 1000w" sizes="(max-width:760px) 92vw, 45vw" alt="Kits de regalo de Los Muertos Mezcal: botella, mezcaleros y platito en caja de madera grabada" loading="lazy" decoding="async"><span class="shade" aria-hidden="true"></span></div><div class="pc"><span class="pill2">Nuevo</span><h3>Kits de regalo</h3><p class="hook">Caja de madera grabada con tu mezcal, mezcaleros de barro pintados a mano y platito para la naranja y la sal. Tú eliges qué lleva.</p><p class="price" style="margin:10px 0 0">Desde $1,400 MXN aprox.</p><span class="btn pri">Armar mi kit</span></div></a></div></div></section>'''
+<a class="pcard wide kit rv" href="#kits" data-kit-link><div class="wv photo"><img class="shot" src="/assets/img/ph/kit-abierto.webp" srcset="/assets/img/ph/t/kit-abierto.webp 720w, /assets/img/ph/kit-abierto.webp 1000w" sizes="(max-width:760px) 92vw, 45vw" alt="Kits de regalo de Los Muertos Mezcal: botella, mezcaleros y platito en caja de madera grabada" loading="lazy" decoding="async"><span class="shade" aria-hidden="true"></span></div><div class="pc"><span class="pill2">Nuevo</span><h3>Kits de regalo</h3><p class="hook">Tu mezcal en caja de madera grabada, con mezcaleros de barro pintados a mano y platito para la naranja y la sal. Se arman a tu medida.</p><p class="price" style="margin:10px 0 0">Por cotización</p><span class="btn pri">Cotizar mi kit</span></div></a></div></div></section>'''
 
 OCC_WORD = {'boda': 'Boda', 'cumple': 'Cumpleaños', 'reunion': 'Reunión', 'muertos': 'Ofrenda', 'aniv': 'Memoria', 'despedida': 'Salud', 'regalo': 'Regalo'}
 
@@ -316,20 +316,16 @@ def evym_band():
 
 
 def kits():
-    """Armador de kits: el cliente elige botellas, accesorios y grabado; ve un precio estimado y lo pide por WhatsApp."""
-    opt = lambda name, val, label, checked=False, typ='radio': f'<label><input type="{typ}" name="{name}" value="{val}"{" checked" if checked else ""}><span>{label}</span></label>'
-    return f'''<section class="blk kits" id="kits" aria-labelledby="h-kits"><div class="wrap"><div class="head c"><p class="badge rv"><i></i>Para regalar</p><h2 id="h-kits" class="h2 rv">Arma tu kit <em>de regalo.</em></h2><p class="intro rv">Elige qué lleva y te decimos al momento cuánto cuesta, aproximadamente.</p></div>
+    """Kits de regalo: se cotizan por WhatsApp porque el contenido y el precio varían."""
+    return f'''<section class="blk kits" id="kits" aria-labelledby="h-kits"><div class="wrap"><div class="head c"><p class="badge rv"><i></i>Para regalar</p><h2 id="h-kits" class="h2 rv">Kits <em>de regalo.</em></h2><p class="intro rv">Cada kit se arma a tu medida, así que el contenido y el precio varían. Cuéntanos qué te imaginas y te mandamos la cotización por WhatsApp.</p></div>
 <div class="kb">
 <div class="kb-pics"><img src="/assets/img/ph/kit-abierto.webp" srcset="/assets/img/ph/t/kit-abierto.webp 720w, /assets/img/ph/kit-abierto.webp 1000w" sizes="(max-width:760px) 92vw, 45vw" alt="Kit abierto: botella de Espadín, mezcaleros de barro y platito en caja de madera" loading="lazy" decoding="async"><img src="/assets/img/ph/t/kit-caja.webp" alt="Caja de madera grabada con el logo de Los Muertos y Felices Fiestas" loading="lazy" decoding="async"><img src="/assets/img/ph/t/kit-varios.webp" alt="Varios kits armados con botella, mezcaleros y platito" loading="lazy" decoding="async"></div>
-<form class="kb-f pz-form" data-kit novalidate>
-<fieldset><legend><b>1</b> ¿Cuántas botellas?</legend><div class="sw">{opt('nb', '1', 'Una botella', True)}{opt('nb', '2', 'Dos botellas')}</div></fieldset>
-<fieldset><legend><b>2</b> ¿Qué mezcal?</legend><div class="sw" data-b1>{opt('b1', 'espadin', 'Espadín', True)}{opt('b1', 'cuishe', 'Cuishé')}</div>
-<div data-b2 hidden><p class="small dim kb-sub">Segunda botella</p><div class="sw">{opt('b2', 'espadin', 'Espadín', True)}{opt('b2', 'cuishe', 'Cuishé')}</div></div></fieldset>
-<fieldset><legend><b>3</b> ¿Qué más lleva?</legend><div class="sw">{opt('mezcaleros', '1', 'Par de mezcaleros pintados a mano', True, 'checkbox')}{opt('plato', '1', 'Platito para naranja y sal', True, 'checkbox')}</div></fieldset>
-<fieldset><legend><b>4</b> La caja</legend><div class="sw">{opt('grabado', 'logo', 'Grabada con el logo y “Felices Fiestas”', True)}{opt('grabado', 'texto', 'Grabada con tu texto')}</div>
-<div class="fld" data-kit-txt hidden><label for="kit-t">Texto para grabar <span class="cnt" data-kit-cnt>0/40</span></label><input id="kit-t" name="texto" maxlength="40" placeholder="Ej. Feliz Navidad, familia Pérez" autocomplete="off"></div></fieldset>
-<fieldset><legend><b>5</b> ¿Cuántos kits?</legend><div class="kb-qty"><button type="button" data-kq="-1" aria-label="Menos">−</button><input name="qty" type="number" min="1" max="500" value="1" inputmode="numeric" aria-label="Cantidad de kits"><button type="button" data-kq="1" aria-label="Más">+</button></div></fieldset>
-<div class="kb-sum" aria-live="polite"><ul data-kit-lines></ul><div class="kb-tot"><span>Precio estimado por kit</span><b data-kit-each>$0</b></div><div class="kb-tot big" data-kit-allrow hidden><span>Total estimado</span><b data-kit-all>$0</b></div>
-<p class="small dim">Es un estimado. Te confirmamos precio final, envío y fecha de entrega por WhatsApp antes de pagar.</p></div>
-<button class="btn red big" type="submit">Pedir este kit por WhatsApp</button><p class="msg err" data-kit-err hidden></p>
+<form class="kb-f" data-kit novalidate>
+<p class="kick">¿Qué puede llevar?</p>
+<ul class="kb-inc"><li>Una o dos botellas: Espadín o Cuishé</li><li>Mezcaleros de barro pintados a mano</li><li>Platito para la naranja y la sal</li><li>Caja de madera grabada con el logo o con tu texto</li></ul>
+<p class="small dim" style="margin:0 0 18px">Ejemplo: un kit con Espadín, mezcaleros y platito en caja grabada sale en unos $1,400 MXN. El precio final depende de lo que elijas.</p>
+<div class="g2"><div class="fld"><label for="kit-q">¿Cuántos kits?</label><input id="kit-q" name="qty" type="number" min="1" max="1000" value="1" inputmode="numeric"></div>
+<div class="fld"><label for="kit-d">¿Para cuándo? (opcional)</label><input id="kit-d" name="fecha" type="date"></div></div>
+<div class="fld"><label for="kit-n">¿Qué te imaginas? (opcional)</label><textarea id="kit-n" name="idea" maxlength="400" placeholder="Ej. 20 kits con una botella de Espadín y mezcaleros, la caja grabada con el logo de mi empresa"></textarea></div>
+<button class="btn red big" type="submit">Cotizar por WhatsApp</button><p class="msg err" data-kit-err hidden></p>
 </form></div></div></section>'''

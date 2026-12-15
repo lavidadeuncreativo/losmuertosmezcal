@@ -8,9 +8,6 @@
 window.LM = {
   whatsapp: '525522026291',
   freeShipFrom: 1250,
-  /* Kits: precios de REFERENCIA para el estimado (se confirman por WhatsApp). Están calibrados para que el kit de
-     1 Espadín + par de mezcaleros + platito + caja grabada dé $1,400, el precio que ya manejan. Ajusta aquí. */
-  kit: { caja: 300, mezcaleros: 260, plato: 160, grabado: 150, botellas: { espadin: 680, cuishe: 1100 } },
   links: { instagram: null, spotify: 'https://open.spotify.com/show/2YdR0lBPmDoq026usD0TTk', youtube: 'https://www.youtube.com/@entrevivosymuertos666' },
   products: {
     blanca: { id: 'blanca', name: 'Etiqueta Blanca', color: 'blanca', sub: 'Cuishé · Por los que estamos', price: 1100, notes: 'Mezcal cristalino con aromas ahumados encargados de transmitir elegancia y valentía. Un sabor de textura suave y de peso ligero. Un mezcal con carácter.',

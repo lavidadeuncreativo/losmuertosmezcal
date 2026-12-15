@@ -127,41 +127,14 @@
   }
   addEventListener('lm:code', render);
   render();
-  /* armador de kits: precio estimado con los precios de referencia de config.js y pedido por WhatsApp */
-  $$('[data-kit]').forEach((f) => {
-    const K = LM.kit || {}, B = K.botellas || {}, name = { espadin: 'Espadín', cuishe: 'Cuishé' };
-    const read = () => {
-      const nb = f.nb.value === '2' ? 2 : 1, q = Math.max(1, Math.min(500, parseInt(f.qty.value, 10) || 1));
-      const items = [[`Botella de ${name[f.b1.value]} 750 ml`, B[f.b1.value] || 0]];
-      if (nb === 2) items.push([`Botella de ${name[f.b2.value]} 750 ml`, B[f.b2.value] || 0]);
-      if (f.mezcaleros.checked) items.push(['Par de mezcaleros pintados a mano', K.mezcaleros || 0]);
-      if (f.plato.checked) items.push(['Platito para naranja y sal', K.plato || 0]);
-      items.push([f.grabado.value === 'texto' ? 'Caja de madera grabada con tu texto' : 'Caja de madera grabada con el logo', (K.caja || 0) + (f.grabado.value === 'texto' ? (K.grabado || 0) : 0)]);
-      const each = items.reduce((t, i) => t + i[1], 0);
-      return { nb, q, items, each, total: each * q, texto: f.texto.value.trim() };
-    };
-    const upd = () => {
-      const k = read();
-      $('[data-b2]', f).hidden = k.nb !== 2;
-      $('[data-kit-txt]', f).hidden = f.grabado.value !== 'texto';
-      $('[data-kit-cnt]', f).textContent = `${f.texto.value.length}/40`;
-      $('[data-kit-lines]', f).innerHTML = k.items.map(([t, p]) => `<li><span>${esc(t)}</span><span>${money(p)}</span></li>`).join('');
-      $('[data-kit-each]', f).textContent = money(k.each);
-      $('[data-kit-allrow]', f).hidden = k.q < 2; $('[data-kit-all]', f).textContent = money(k.total);
-      f.qty.value = k.q;
-    };
-    f.addEventListener('input', upd); f.addEventListener('change', upd);
-    $$('[data-kq]', f).forEach((b) => b.addEventListener('click', () => { f.qty.value = (parseInt(f.qty.value, 10) || 1) + Number(b.dataset.kq); upd(); }));
-    f.addEventListener('submit', (e) => {
-      e.preventDefault(); const k = read(), err = $('[data-kit-err]', f);
-      if (f.grabado.value === 'texto' && !k.texto) { err.hidden = false; err.textContent = 'Escribe el texto que quieres grabar en la caja.'; f.texto.focus(); return; }
-      err.hidden = true;
-      const msg = `Quihubo, quiero ${k.q > 1 ? k.q + ' kits' : 'un kit'} de regalo de Los Muertos Mezcal:\n` + k.items.map(([t]) => '- ' + t).join('\n') + (f.grabado.value === 'texto' ? `\nTexto para grabar: "${k.texto}"` : '') + `\nEstimado: ${money(k.each)} por kit` + (k.q > 1 ? ` · ${money(k.total)} total` : '') + (get('lm_cp', '') ? `\nCódigo postal: ${get('lm_cp', '')}` : '');
-      const u = wa(msg); track('Kit por WhatsApp', { kits: k.q, botellas: k.nb });
-      if (u) open(u, '_blank', 'noopener'); else { err.hidden = false; err.textContent = 'Todavía no configuramos el WhatsApp de la tienda.'; }
-    });
-    upd();
-  });
+  /* kits: se cotizan por WhatsApp con lo que la persona escribe */
+  $$('[data-kit]').forEach((f) => f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const q = Math.max(1, Math.min(1000, parseInt(f.qty.value, 10) || 1)), d = f.fecha.value, idea = f.idea.value.trim(), err = $('[data-kit-err]', f);
+    const msg = `Quihubo, quiero cotizar ${q > 1 ? q + ' kits' : 'un kit'} de regalo de Los Muertos Mezcal.` + (d ? `\nPara el ${d.split('-').reverse().join('/')}.` : '') + (idea ? `\nLo que me imagino: ${idea}` : '') + (get('lm_cp', '') ? `\nCódigo postal: ${get('lm_cp', '')}` : '');
+    const u = wa(msg); track('Kit por WhatsApp', { kits: q });
+    if (u) { err.hidden = true; open(u, '_blank', 'noopener'); } else { err.hidden = false; err.textContent = 'Todavía no configuramos el WhatsApp de la tienda.'; }
+  }));
   /* simulador de envío en la página de envíos */
   $$('[data-ship-sim]').forEach((f) => f.addEventListener('submit', async (e) => {
     e.preventDefault();
