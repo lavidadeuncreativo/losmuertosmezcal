@@ -92,3 +92,30 @@ create unique index if not exists orders_track_token_idx on orders (track_token)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('envios', 'envios', false, 3145728, array['image/jpeg','image/png','image/webp'])
 on conflict (id) do nothing;
+
+-- v26 · Panel fase 2: inventario, ventas manuales y reseñas
+create table if not exists inventario_movs (
+  id bigserial primary key,
+  created_at timestamptz not null default now(),
+  sku text not null check (sku in ('negra','blanca','espadin_sin','ceramica')),
+  qty int not null,                                   -- positivo entra, negativo sale
+  tipo text not null check (tipo in ('entrada','ajuste','venta_web','venta_manual','cancelacion','anulacion')),
+  ref text,                                           -- pedido LM-... o venta VM-...
+  nota text
+);
+alter table inventario_movs enable row level security;
+create index if not exists inventario_movs_sku_idx on inventario_movs (sku);
+create table if not exists ventas_manuales (
+  id bigserial primary key,
+  created_at timestamptz not null default now(),
+  fecha date not null default current_date,
+  sku text not null check (sku in ('negra','blanca','espadin_sin','ceramica')),
+  qty int not null check (qty between 1 and 500),
+  precio numeric not null check (precio >= 0),
+  total numeric not null check (total >= 0),
+  cliente text, telefono text,
+  pago text not null default 'efectivo' check (pago in ('efectivo','transferencia','tarjeta','otro')),
+  nota text,
+  anulada boolean not null default false
+);
+alter table ventas_manuales enable row level security;

@@ -2,6 +2,8 @@
    Solo responde con sesión válida, salvo "login". */
 const { json, sb, sameSite, limited, ipOf, clean } = require('./_lib');
 const P = require('./_panel');
+const { SKU_OF } = require('./_cupones');
+const k = (s) => Object.prototype.hasOwnProperty.call(P.SKUS, s);
 
 const readBig = async (req, max) => {
   if (req.body && typeof req.body === 'object') return req.body;
@@ -42,7 +44,7 @@ const A = {
     P.setSession(res); return json(res, 200, { ok: true });
   },
   async logout(body, req, res) { P.clearSession(res); return json(res, 200, { ok: true }); },
-  async me(body, req, res) { return json(res, 200, { ok: true, carriers: Object.keys(P.CARRIERS), status: P.STATUS, settable: P.SETTABLE }); },
+  async me(body, req, res) { return json(res, 200, { ok: true, carriers: Object.keys(P.CARRIERS), status: P.STATUS, settable: P.SETTABLE, skus: P.SKUS }); },
 
   async list(body, req, res) {
     const r = await sb(`orders?select=${LIST_FIELDS}&order=created_at.desc&limit=500`, { prefer: '' });
@@ -63,13 +65,91 @@ const A = {
     if (!P.SETTABLE.includes(st)) return json(res, 400, { error: 'Estado no válido.' });
     const o = await P.getOrder(clean(body.ref, 30));
     if (!o) return json(res, 404, { error: 'No encontré ese pedido.' });
+    if (o.status === 'cancelado' && st !== 'cancelado') return json(res, 409, { error: 'Un pedido cancelado ya no se puede reactivar. Si el cliente sigue interesado, que haga un pedido nuevo.' });
     if (o.status === 'pendiente_pago' && st !== 'cancelado') return json(res, 409, { error: 'Este pedido no está pagado. Revisa en Stripe antes de moverlo.' });
     const patch = { status: st, history: addHistory(o, { status: st }) };
     if (st === 'enviado' && !o.shipped_at) patch.shipped_at = nowIso();
     if (st === 'entregado' && !o.delivered_at) patch.delivered_at = nowIso();
     const r = await P.patchOrder(o.reference, patch);
     if (!r.ok) return json(res, 502, { error: 'No se guardó el cambio.' });
+    /* al cancelar un pedido pagado, las botellas regresan al inventario */
+    if (st === 'cancelado' && o.paid_at && o.status !== 'cancelado') {
+      const back = (o.items || []).filter((i) => SKU_OF[i.id]).map((i) => ({ sku: SKU_OF[i.id], qty: Math.abs(Number(i.quantity) || 1), tipo: 'cancelacion', ref: o.reference }));
+      if (back.length) await sb('inventario_movs', { method: 'POST', body: back });
+    }
     return json(res, 200, { ok: true, order: view(r.data[0]) });
+  },
+
+  /* ---------- inventario ---------- */
+  async inv(body, req, res) {
+    const r = await sb('inventario_movs?select=id,created_at,sku,qty,tipo,ref,nota&order=created_at.desc&limit=2000', { prefer: '' });
+    if (!r.ok) return json(res, r.status === 404 ? 503 : 502, { error: r.status === 404 ? 'Falta crear las tablas de inventario (migración v26).' : 'No se pudo leer el inventario.' });
+    const stock = Object.fromEntries(Object.keys(P.SKUS).map((k) => [k, 0]));
+    (r.data || []).forEach((m) => { if (k(m.sku)) stock[m.sku] += Number(m.qty) || 0; });
+    return json(res, 200, { ok: true, skus: P.SKUS, stock, movs: (r.data || []).slice(0, 150) });
+  },
+  async inv_mov(body, req, res) {
+    const sku = clean(body.sku, 20), tipo = body.tipo === 'ajuste' ? 'ajuste' : 'entrada', qty = Math.trunc(Number(body.qty));
+    if (!k(sku)) return json(res, 400, { error: 'Elige el producto.' });
+    if (!qty || Math.abs(qty) > 5000 || (tipo === 'entrada' && qty < 0)) return json(res, 400, { error: tipo === 'entrada' ? 'Escribe cuántas botellas entraron.' : 'Escribe cuántas botellas sumar o restar (ej. -2).' });
+    const r = await sb('inventario_movs', { method: 'POST', body: { sku, qty, tipo, nota: clean(body.nota, 200) || null } });
+    if (!r.ok) return json(res, 502, { error: 'No se guardó el movimiento.' });
+    return A.inv(body, req, res);
+  },
+
+  /* ---------- ventas manuales (conocidos, eventos, sin marbete) ---------- */
+  async ventas(body, req, res) {
+    const r = await sb('ventas_manuales?select=*&order=fecha.desc,created_at.desc&limit=500', { prefer: '' });
+    if (!r.ok) return json(res, r.status === 404 ? 503 : 502, { error: r.status === 404 ? 'Falta crear las tablas de ventas (migración v26).' : 'No se pudieron leer las ventas.' });
+    return json(res, 200, { ok: true, skus: P.SKUS, ventas: r.data || [] });
+  },
+  async venta(body, req, res) {
+    const sku = clean(body.sku, 20), qty = Math.trunc(Number(body.qty)), precio = Math.round(Number(body.precio) * 100) / 100;
+    if (!k(sku)) return json(res, 400, { error: 'Elige el producto.' });
+    if (!(qty >= 1 && qty <= 500)) return json(res, 400, { error: 'Escribe cuántas botellas vendiste.' });
+    if (!(precio >= 0 && precio <= 100000)) return json(res, 400, { error: 'Escribe el precio por botella.' });
+    const fecha = /^\d{4}-\d{2}-\d{2}$/.test(String(body.fecha || '')) ? body.fecha : new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 10);
+    const pago = ['efectivo', 'transferencia', 'tarjeta', 'otro'].includes(body.pago) ? body.pago : 'efectivo';
+    const r = await sb('ventas_manuales', { method: 'POST', prefer: 'return=representation', body: { sku, qty, precio, total: Math.round(precio * qty * 100) / 100, fecha, pago, cliente: clean(body.cliente, 80) || null, telefono: clean(body.telefono, 30) || null, nota: clean(body.nota, 300) || null } });
+    if (!r.ok || !Array.isArray(r.data) || !r.data[0]) return json(res, 502, { error: 'No se guardó la venta.' });
+    await sb('inventario_movs', { method: 'POST', body: { sku, qty: -qty, tipo: 'venta_manual', ref: 'VM-' + r.data[0].id } });
+    return json(res, 200, { ok: true, venta: r.data[0] });
+  },
+  async anular_venta(body, req, res) {
+    const id = Math.trunc(Number(body.id));
+    const r = await sb(`ventas_manuales?id=eq.${id}&anulada=eq.false`, { method: 'PATCH', prefer: 'return=representation', body: { anulada: true } });
+    if (!r.ok || !Array.isArray(r.data) || !r.data[0]) return json(res, 404, { error: 'Esa venta ya estaba anulada o no existe.' });
+    const v = r.data[0];
+    await sb('inventario_movs', { method: 'POST', body: { sku: v.sku, qty: v.qty, tipo: 'anulacion', ref: 'VM-' + v.id } });
+    return json(res, 200, { ok: true });
+  },
+
+  /* ---------- tablero ---------- */
+  async resumen(body, req, res) {
+    const since = new Date(Date.now() - 400 * 86400e3).toISOString();
+    const [o, v, i] = await Promise.all([
+      sb(`orders?select=reference,status,created_at,paid_at,total,shipping_cost,items,customer_name,customer_email,customer_phone,discount_code&paid_at=gte.${since}&order=paid_at.desc&limit=3000`, { prefer: '' }),
+      sb(`ventas_manuales?select=id,fecha,sku,qty,precio,total,pago,cliente,anulada&fecha=gte.${since.slice(0, 10)}&limit=3000`, { prefer: '' }),
+      sb('inventario_movs?select=sku,qty&limit=5000', { prefer: '' })
+    ]);
+    if (!o.ok) return json(res, 502, { error: 'No se pudieron leer los pedidos.' });
+    const stock = Object.fromEntries(Object.keys(P.SKUS).map((s) => [s, 0]));
+    if (i.ok) (i.data || []).forEach((m) => { if (k(m.sku)) stock[m.sku] += Number(m.qty) || 0; });
+    return json(res, 200, { ok: true, skus: P.SKUS, paid: P.PAID, orders: o.data || [], ventas: v.ok ? (v.data || []).filter((x) => !x.anulada) : [], stock, inventario: i.ok });
+  },
+
+  /* ---------- reseñas ---------- */
+  async resenas(body, req, res) {
+    const r = await sb('reviews?select=*&order=created_at.desc&limit=300', { prefer: '' });
+    if (!r.ok) return json(res, 502, { error: 'No se pudieron leer las reseñas.' });
+    return json(res, 200, { ok: true, resenas: r.data || [] });
+  },
+  async resena_estado(body, req, res) {
+    const id = Math.trunc(Number(body.id)), st = ['pendiente', 'publicada', 'rechazada'].includes(body.status) ? body.status : null;
+    if (!id || !st) return json(res, 400, { error: 'Datos no válidos.' });
+    const r = await sb(`reviews?id=eq.${id}`, { method: 'PATCH', prefer: 'return=representation', body: { status: st } });
+    if (!r.ok || !Array.isArray(r.data) || !r.data[0]) return json(res, 404, { error: 'No encontré esa reseña.' });
+    return json(res, 200, { ok: true, resena: r.data[0] });
   },
 
   async envio(body, req, res) {

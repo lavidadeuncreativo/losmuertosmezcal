@@ -108,8 +108,12 @@ def panel_page():
             '<button class="btn" type="submit">Entrar</button><p class="msg" id="lg-msg" aria-live="polite"></p></form></div>'
             '<div id="app" hidden><div class="top"><div class="in"><h1>Pedidos<small>Los Muertos</small></h1>'
             '<button class="btn sec" type="button" id="reload">Actualizar</button><button class="lnk" type="button" id="out">Salir</button></div></div>'
-            '<main class="main"><p class="hint" id="hint"></p><div class="bar"><div class="tabs" id="tabs" role="tablist" aria-label="Filtrar pedidos"></div>'
-            '<input type="search" id="q" placeholder="Buscar nombre, pedido, teléfono o guía" aria-label="Buscar pedidos"></div><div class="list" id="list"></div></main></div>'
+            '<nav class="views" id="views" aria-label="Secciones del panel"><div class="in">'
+            '<button type="button" data-view="pedidos" aria-current="page">Pedidos</button><button type="button" data-view="ventas">Ventas manuales</button>'
+            '<button type="button" data-view="inv">Inventario</button><button type="button" data-view="tab">Tablero</button><button type="button" data-view="res">Reseñas <span id="res-n"></span></button></div></nav>'
+            '<main class="main"><section id="v-pedidos"><p class="hint" id="hint"></p><div class="bar"><div class="tabs" id="tabs" role="tablist" aria-label="Filtrar pedidos"></div>'
+            '<input type="search" id="q" placeholder="Buscar nombre, pedido, teléfono o guía" aria-label="Buscar pedidos"></div><div class="list" id="list"></div></section>'
+            '<section id="v-ventas" hidden></section><section id="v-inv" hidden></section><section id="v-tab" hidden></section><section id="v-res" hidden></section></main></div>'
             '<div class="scrim" id="scrim" hidden></div><aside class="sheet" id="sheet" hidden aria-label="Pedido"><div class="sh-t"><button type="button" id="sh-x">Cerrar</button></div><div id="sh-body"></div></aside>'
             '<div class="toast" id="toast" role="status" aria-live="polite"></div>')
     return bare('Pedidos · Los Muertos Mezcal', body, 'panel')

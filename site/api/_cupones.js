@@ -38,6 +38,12 @@ const reserve = async ({ reference, session }) => {
 };
 
 /* Cuando el pago está confirmado (webhook o página de gracias). Se puede llamar varias veces sin duplicar nada. */
+const SKU_OF = { negra: 'negra', blanca: 'blanca', ceramica: 'ceramica' };
+const stockOut = async (order) => {
+  const rows = (order.items || []).filter((i) => SKU_OF[i.id]).map((i) => ({ sku: SKU_OF[i.id], qty: -Math.abs(Number(i.quantity) || 1), tipo: 'venta_web', ref: order.reference }));
+  if (rows.length) await sb('inventario_movs', { method: 'POST', body: rows });
+};
+
 const finalize = async (s, evCreated) => {
   const md = s.metadata || {}, cd = s.customer_details || {};
   const sd = (s.collected_information && s.collected_information.shipping_details) || s.shipping_details || {};
@@ -56,12 +62,14 @@ const finalize = async (s, evCreated) => {
   if (cpq && cpr && String(cpr).replace(/\D/g, '') !== cpq && Number(md.envio || 0) > 0) patch.notes = `Revisar envío: se cotizó para CP ${cpq} y la dirección tiene CP ${cpr}.`;
   Object.keys(patch).forEach((k) => patch[k] === undefined && delete patch[k]);
   /* solo se marca pagado una vez (si ya estaba en otro estado, por ejemplo "enviado", no se regresa) */
-  const o = await sb(`orders?reference=eq.${encodeURIComponent(ref)}&status=eq.pendiente_pago`, { method: 'PATCH', body: { ...patch, paid_at: paidAt } });
+  const o = await sb(`orders?reference=eq.${encodeURIComponent(ref)}&status=eq.pendiente_pago`, { method: 'PATCH', body: { ...patch, paid_at: paidAt }, prefer: 'return=representation' });
   if (o.missing) return { ok: false, missing: true };
   if (!o.ok) return { ok: false };
+  /* la venta descuenta inventario una sola vez: solo cuando este aviso fue el que marcó el pedido como pagado */
+  if (Array.isArray(o.data) && o.data[0]) await stockOut(o.data[0]).catch(() => null);
   if (md.cupon_siguiente) await sb(`cupones?code=eq.${norm(md.cupon_siguiente)}&status=eq.pendiente`, { method: 'PATCH', body: { status: 'activo', activated_at: paidAt, customer_email: cd.email || null, customer_name: sd.name || cd.name || null, customer_phone: cd.phone || null } });
   if (md.cupon_usado && /^LM-/.test(md.cupon_usado)) await sb(`cupones?code=eq.${norm(md.cupon_usado)}&status=eq.activo`, { method: 'PATCH', body: { status: 'usado', used_at: paidAt, used_order_ref: ref } });
   return { ok: true };
 };
 
-module.exports = { lookup, reserve, finalize, norm, NEXT_PCT };
+module.exports = { lookup, reserve, finalize, norm, NEXT_PCT, SKU_OF };

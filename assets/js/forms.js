@@ -40,3 +40,34 @@
   }));
   $$('[data-more]').forEach((b) => b.addEventListener('click', () => { const c = b.closest('.rc'); c.classList.toggle('open'); b.textContent = c.classList.contains('open') ? 'Ver menos' : 'Leer completa'; }));
 }
+
+/* Reseñas aprobadas desde el panel: se suman a las de la tienda anterior, sin tocar el código */
+(() => {
+  const wrap = document.querySelector('.rcards[data-ugc]'); if (!wrap) return;
+  const NAME = { blanca: 'Etiqueta Blanca · Cuishé', negra: 'Etiqueta Negra · Espadín', ceramica: 'Cerámica pintada a mano' };
+  const starsEl = (v, cls) => { const s = document.createElement('span'); s.className = cls || 'stars'; s.setAttribute('role', 'img'); s.setAttribute('aria-label', `${v.toFixed(1)} de 5 estrellas`); for (let i = 0; i < 5; i++) { const x = document.createElement('i'); x.style.setProperty('--f', `${Math.round(Math.max(0, Math.min(1, v - i)) * 100)}%`); s.appendChild(x); } return s; };
+  const card = (r) => {
+    const a = document.createElement('article'); a.className = 'rc'; a.dataset.rp = r.product; a.appendChild(starsEl(r.stars));
+    const h = document.createElement('h3'); h.textContent = r.title || ''; a.appendChild(h);
+    const p = document.createElement('p'); p.className = 'rt'; p.textContent = r.body; a.appendChild(p);
+    const w = document.createElement('p'); w.className = 'rw'; const b = document.createElement('b'); b.textContent = r.name; const s1 = document.createElement('span'); s1.textContent = NAME[r.product] || ''; const s2 = document.createElement('span'); s2.className = 'ver2'; s2.textContent = 'Reseña de cliente';
+    w.append(b, s1, s2); a.appendChild(w); return a;
+  };
+  fetch('/api/resenas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then((r) => r.json()).then((j) => {
+    const rs = (j && j.resenas) || []; if (!rs.length) return;
+    const n0 = [...wrap.children].filter((c) => !c.hasAttribute('aria-hidden')).length;
+    rs.slice().reverse().forEach((r) => {
+      const c = card(r); wrap.insertBefore(c, wrap.firstChild);
+      const k = card(r); k.setAttribute('aria-hidden', 'true'); const ref = wrap.children[n0 + 1] || null; wrap.insertBefore(k, ref);
+    });
+    /* recalcula la calificación con las nuevas reseñas */
+    const sc = document.querySelector('.score'); if (!sc) return;
+    const lis = [...sc.querySelectorAll('.dist li')], cnt = {}; lis.forEach((li, i) => { cnt[5 - i] = Number(li.lastElementChild.textContent) || 0; });
+    rs.forEach((r) => { cnt[r.stars] = (cnt[r.stars] || 0) + 1; });
+    const n = Object.values(cnt).reduce((a, b) => a + b, 0), avg = n ? Object.keys(cnt).reduce((a, k) => a + k * cnt[k], 0) / n : 0;
+    const big = sc.querySelector('.big'); if (big) big.textContent = avg.toFixed(1);
+    const st = sc.querySelector('.stars'); if (st) st.replaceWith(starsEl(avg, 'stars lg'));
+    const lab = sc.querySelector('.dim.small'); if (lab) lab.textContent = `${n} reseñas`;
+    lis.forEach((li, i) => { const k = 5 - i; li.querySelector('b').style.width = `${n ? Math.round(cnt[k] / n * 100) : 0}%`; li.lastElementChild.textContent = cnt[k]; });
+  }).catch(() => {});
+})();

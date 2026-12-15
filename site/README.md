@@ -70,3 +70,11 @@ Sitio estático + funciones de servidor en Vercel. Sin frameworks: se publica ta
 - El cliente ve su pedido en /pedido?t=TOKEN (liga privada por pedido): estado, guía, rastreo y fotos. Nunca ve dirección, correo, teléfono ni pago.
 - Base de datos: correr el bloque "v25" de supabase/schema.sql una vez.
 - Código: site/api/panel.js, pedido.js, foto.js, _panel.js · assets/js/panel.js, pedido.js · assets/css/panel.css.
+
+## v26 · Panel fase 2
+- Secciones nuevas en /panel: Ventas manuales, Inventario, Tablero y Reseñas.
+- Inventario (tabla `inventario_movs`): Etiqueta Negra, Etiqueta Blanca, Espadín sin marbete y botella de cerámica. Cada pedido pagado en la página descuenta solo (una vez); cancelar un pedido pagado regresa las botellas; anular una venta manual también.
+- Ventas manuales (tabla `ventas_manuales`): conocidos, eventos y Espadín sin marbete ($500 sugerido). Nunca aparecen en la página.
+- Tablero: vendido por periodo, ticket promedio, botellas por producto, alerta de pocas existencias (5 o menos), gráfica de 12 semanas y descargas CSV (pedidos, clientes, ventas).
+- Reseñas: las nuevas llegan como "por revisar"; al publicarlas aparecen solas en la página (/api/resenas) y recalculan la calificación.
+- Base de datos: correr el bloque "v26" de supabase/schema.sql una vez.

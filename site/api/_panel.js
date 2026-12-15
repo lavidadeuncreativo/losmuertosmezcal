@@ -37,6 +37,14 @@ const STATUS = {
   expirado: { panel: 'Pago vencido', cliente: 'El pago venció' }
 };
 const SETTABLE = ['nuevo', 'preparando', 'enviado', 'entregado', 'cancelado'];
+/* Inventario: lo que se cuenta en bodega. Precio = el sugerido para una venta manual (se puede cambiar en cada venta). */
+const SKUS = {
+  negra: { name: 'Etiqueta Negra · Espadín', note: 'con marbete', price: 680 },
+  blanca: { name: 'Etiqueta Blanca · Cuishé', note: 'con marbete', price: 1100 },
+  espadin_sin: { name: 'Espadín sin marbete', note: 'solo conocidos, nunca en la página', price: 500 },
+  ceramica: { name: 'Botella de cerámica', note: 'pintada a mano', price: 1350 }
+};
+const PAID = ['nuevo', 'preparando', 'enviado', 'entregado', 'confirmado', 'programado'];
 
 /* Paqueterías. Solo se arma liga directa cuando el formato es conocido; si no, se muestra el número para copiarlo
    o la liga que pegues a mano en el panel. */
@@ -90,4 +98,4 @@ const download = async (path) => {
 };
 const remove = (path) => fetch(`${stBase()}/object/${BUCKET}`, { method: 'DELETE', headers: sbHeaders(stKey(), { 'Content-Type': 'application/json' }), body: JSON.stringify({ prefixes: [path] }) }).catch(() => null);
 
-module.exports = { session, setSession, clearSession, checkPassword, pass, STATUS, SETTABLE, CARRIERS, trackUrl, REF, TOKEN, newToken, getOrder, byToken, patchOrder, upload, download, remove, cookies };
+module.exports = { SKUS, PAID, session, setSession, clearSession, checkPassword, pass, STATUS, SETTABLE, CARRIERS, trackUrl, REF, TOKEN, newToken, getOrder, byToken, patchOrder, upload, download, remove, cookies };

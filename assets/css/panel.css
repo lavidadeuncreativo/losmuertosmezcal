@@ -108,3 +108,35 @@ textarea{resize:vertical;line-height:1.45}input:focus,select:focus,textarea:focu
 .fotos{border-top:1px solid var(--line);padding-top:20px;margin-top:20px}.fotos div{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .fotos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block}
 @media (max-width:520px){.trk{padding:24px 18px}.trk h1{font-size:36px}.tl li{font-size:12px}}
+
+/* fase 2: secciones, tarjetas, tablas, inventario, tablero y reseñas */
+.views{position:sticky;top:64px;z-index:4;background:rgba(244,241,236,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.views .in{max-width:1080px;margin:0 auto;padding:0 20px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.views button{border:0;background:none;padding:14px 12px;min-height:48px;font-size:15px;color:var(--fg2);cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent}
+.views button[aria-current]{color:var(--fg);border-bottom-color:var(--fg);font-weight:600}
+.views button span:not(:empty){display:inline-block;min-width:20px;padding:1px 6px;margin-left:4px;border-radius:999px;background:var(--red);color:#fff;font-size:12px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
+.card h3{font:600 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--fg3);margin:0 0 12px}
+.vform .g{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.vform label{display:grid;gap:4px;font-size:14px;color:var(--fg2)}.vform label small{color:var(--fg3)}.vform .w{grid-column:span 2}
+.vrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}.vtot{margin:0;font-size:18px}.vtot b{font-variant-numeric:tabular-nums}
+.tbl .th,.tbl .tr{display:grid;grid-template-columns:110px 1.4fr 1.2fr 110px 110px 120px;gap:12px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line)}
+.tbl .th{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--fg3)}
+.tbl .tr:last-child{border-bottom:0}.tbl .tr small{display:block;color:var(--fg2);font-size:13px}.tbl .r{text-align:right}.tbl .tr.off{opacity:.5;text-decoration:line-through}
+.tbl b{font-variant-numeric:tabular-nums}.tbl .minus{color:var(--red)}.tbl .plus{color:var(--ok)}
+.tbl.in{border:0;border-radius:0}.tbl.in .th,.tbl.in .tr{padding:10px 0;grid-template-columns:1.6fr repeat(4,90px) 0}
+.stks{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stk{margin:0}.stk .sn{margin:0;font-weight:600}.stk .sq{font-family:var(--serif);font-size:56px;line-height:1;margin:10px 0 4px;font-variant-numeric:tabular-nums}
+.stk.low .sq{color:#8a5a00}.stk.neg .sq{color:var(--red)}.stk .chip{margin:8px 0 0}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}.kpi{margin:0}
+.kpi .kl{margin:0;font-size:14px;color:var(--fg2)}.kpi .kv{font-family:var(--serif);font-size:38px;line-height:1.1;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.chart{width:100%;height:auto;display:block;margin-top:8px}.lg{display:flex;gap:16px;align-items:center;font-size:13px;color:var(--fg2);margin:8px 0 0}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:-10px}
+.revs{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.rev{margin:0}.rev h3{font:600 17px var(--sans);letter-spacing:0;text-transform:none;color:var(--fg);margin:6px 0}
+.rev .st{color:#C99A2E;letter-spacing:2px;margin:0}.rev .st span{color:#DDD6CA}.rev p{margin:0 0 8px}
+#v-tab .bar,#v-res .bar{margin-bottom:16px}
+@media (max-width:860px){.vform .g{grid-template-columns:1fr 1fr}.stks,.kpis{grid-template-columns:1fr 1fr}.revs{grid-template-columns:1fr}
+  .tbl .th{display:none}.tbl .tr{grid-template-columns:1fr auto;row-gap:2px}.tbl .tr>span:nth-child(1){grid-column:1/-1;color:var(--fg3);font-size:13px}.tbl .tr>span:empty{display:none}
+  .tbl.in .tr{grid-template-columns:1fr repeat(4,auto)}.tbl.in .tr>span:nth-child(1){grid-column:auto;color:var(--fg);font-size:inherit}.tbl.in .th{display:grid;grid-template-columns:1fr repeat(4,auto)}
+  .views{top:60px}.kpi .kv{font-size:30px}.stk .sq{font-size:44px}}
+@media (max-width:480px){.vform .g{grid-template-columns:1fr}.vform .w{grid-column:auto}}
+#v-tab .alert{margin:0 0 16px}
