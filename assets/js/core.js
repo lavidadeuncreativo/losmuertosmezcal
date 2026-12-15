@@ -10,11 +10,7 @@ window.LMU = (() => {
   const lock = (on) => { document.body.style.overflow = on ? 'hidden' : ''; };
   const LM = window.LM || { products: {}, links: {} };
   /* Medición sin cookies (Vercel Web Analytics). Solo corre en el dominio real, nunca en pruebas locales. */
-  const PROD = /(^|\.)losmuertosmezcal\.mx$/.test(location.hostname) || /\.vercel\.app$/.test(location.hostname);
-  if (PROD && !window.va) {
-    window.va = function () { (window.vaq = window.vaq || []).push(arguments); };
-    const sc = document.createElement('script'); sc.src = '/_vercel/insights/script.js'; sc.defer = true; document.head.appendChild(sc);
-  }
+  /* las analíticas viven en Cloudflare (sin script extra); el script de Vercel se quitó al mudarnos */
   const track = (name, data) => { try { if (window.va) window.va('event', { name, data }); } catch (e) {} };
   const wa = (t) => LM.whatsapp ? `https://wa.me/${LM.whatsapp}?text=${encodeURIComponent(t)}` : null;
   return { $, $$, get, set, esc, money, calm, lock, LM, wa, track };
