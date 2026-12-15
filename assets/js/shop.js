@@ -34,7 +34,7 @@
       : '<p class="empty-c">Tu carrito está vacío.</p><p class="dim">Agrega una botella o una cerámica para empezar.</p>';
     $$('[data-i]', box).forEach((b) => b.addEventListener('click', () => { const l = lines[Number(b.dataset.i)]; l.qty += Number(b.dataset.d); if (l.qty <= 0) lines.splice(Number(b.dataset.i), 1); save(); }));
     const priced = lines.length && lines.every((l) => priceOf(l) != null);
-    const sub = priced ? lines.reduce((s, l) => s + priceOf(l) * l.qty, 0) : 0, code = get('lm_code', ''), pct = CODES[code] || 0, disc = Math.round(sub * pct) / 100;
+    const sub = priced ? lines.reduce((s, l) => s + priceOf(l) * l.qty, 0) : 0, code = get('lm_code', ''), pct = code ? Number(get('lm_code_pct', 0)) || 0 : 0, disc = Math.round(sub * pct) / 100;
     const dr = $('[data-disc-row]', drawer); dr.hidden = !(pct && sub); if (pct && sub) { $('[data-disc]', drawer).textContent = '−' + money(disc); $('[data-code-name]', drawer).textContent = code + ' (' + pct + '%)'; }
     $('[data-code-form]', drawer).hidden = !!pct || !lines.length;
     $('[data-sub]', drawer).textContent = !lines.length ? '$0' : priced ? money(sub - disc) : 'Por confirmar';
@@ -120,10 +120,18 @@
     $('[data-cp-go]', drawer).addEventListener('click', go);
   }
   /* códigos de descuento (el servidor los vuelve a validar al cobrar) */
-  const CODES = { BIENVENIDO10: 10 };
   if (drawer) {
-    $('[data-code-form]', drawer).addEventListener('submit', (e) => { e.preventDefault(); const v = e.currentTarget.code.value.trim().toUpperCase(); if (CODES[v]) { set('lm_code', v); note(''); render(); } else note('Ese código no existe o ya no está activo.'); });
-    $('[data-code-rm]', drawer).addEventListener('click', () => { set('lm_code', ''); render(); });
+    $('[data-code-form]', drawer).addEventListener('submit', async (e) => {
+      e.preventDefault(); const fm = e.currentTarget, v = fm.code.value.trim().toUpperCase(), b = $('button', fm); if (!v) return;
+      b.disabled = true;
+      try {
+        const r = await fetch('/api/cupon', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: v }) });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.pct) { set('lm_code', j.code); set('lm_code_pct', j.pct); note(''); shipQ = null; render(); quoteShip(); } else note(j.error || 'Ese código no existe o ya no está activo.');
+      } catch (er) { note('No pudimos revisar el código. Inténtalo otra vez.'); }
+      b.disabled = false;
+    });
+    $('[data-code-rm]', drawer).addEventListener('click', () => { set('lm_code', ''); set('lm_code_pct', 0); shipQ = null; render(); quoteShip(); });
   }
   addEventListener('lm:code', render);
   render();

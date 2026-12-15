@@ -49,7 +49,7 @@ def gate():
 <label><span>Día</span><input name="d" inputmode="numeric" maxlength="2" placeholder="DD" autocomplete="bday-day" required></label>
 <label><span>Mes</span><input name="m" inputmode="numeric" maxlength="2" placeholder="MM" autocomplete="bday-month" required></label>
 <label class="y"><span>Año</span><input name="y" inputmode="numeric" maxlength="4" placeholder="AAAA" autocomplete="bday-year" required></label></div>
-<div class="promo"><p><b>Regalo de bienvenida:</b> deja tu correo y te damos <b>10% en tu primera compra</b>.</p><label class="sr" for="g-em">Correo (opcional)</label><input id="g-em" type="email" name="email" placeholder="tu@correo.com (opcional)" autocomplete="email"></div>
+<div class="promo"><p><b>Con tu compra te llevas 10%</b> para la siguiente. Si quieres, deja tu correo y te avisamos de lotes nuevos.</p><label class="sr" for="g-em">Correo (opcional)</label><input id="g-em" type="email" name="email" placeholder="tu@correo.com (opcional)" autocomplete="email"></div>
 <label class="rem"><input type="checkbox" name="r"> Recordarme en este dispositivo</label>
 <p class="msg err" data-dob-err hidden></p>
 <button class="btn pri big" type="submit" data-enter-btn>Entrar</button></form>
@@ -62,7 +62,7 @@ def footer():
     S_SOC = _S.socials('fs')
     ev = ''.join(f'<a class="ul" href="{u}" target="_blank" rel="noopener">{t} ↗</a>' if u else f'<a class="ul" data-cfg-link="{k}" href="#" target="_blank" rel="noopener" hidden>{t} ↗</a>' for t, u, k in EVYM['links'])
     return f'''<section class="close" aria-labelledby="cierre"><div class="wrap narrow"><p class="kick">Como dicen en Oaxaca</p><h2 id="cierre" class="sign">Para todo mal, mezcal. <em>Para todo bien, también.</em></h2>
-<p class="sub">Te avisamos cuando haya lote nuevo o edición de cerámica, con 10% en tu primera compra.</p>
+<p class="sub">Te avisamos cuando haya lote nuevo o edición de cerámica.</p>
 <form class="nl" data-nl><input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><label class="sr" for="nl">Tu correo</label><input id="nl" type="email" name="email" required placeholder="tu@correo.com" autocomplete="email"><button class="btn pri" type="submit">Suscribirme</button></form><p class="msg" data-out hidden style="max-width:520px;margin:12px auto 0"></p></div></section>
 <footer class="foot f2"><div class="wrap f2-top">
 <a class="f2-cta" href="/#tienda"><span class="kick">¿Ya sabes por quién vas a brindar?</span><span class="f2-big">Pide tu botella<i aria-hidden="true">→</i></span></a>

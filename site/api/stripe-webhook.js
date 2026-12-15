@@ -2,7 +2,8 @@
    Se valida la firma con STRIPE_WEBHOOK_SECRET y se actualiza el pedido en Supabase con los datos de entrega.
    En Stripe → Developers → Webhooks, el destino es https://losmuertosmezcal.mx/api/stripe-webhook con los eventos:
    checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, checkout.session.expired */
-const { json } = require('./_lib');
+const { json, sb } = require('./_lib');
+const { finalize } = require('./_cupones');
 const { verify, rawBody } = require('./_stripe');
 
 const STATUS = {
@@ -24,29 +25,17 @@ module.exports = async (req, res) => {
   if (!fn) return json(res, 200, { ok: true, ignorado: ev.type });
   const s = ev.data && ev.data.object || {};
   const ref = s.client_reference_id || (s.metadata && s.metadata.reference);
-  const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!ref || !url || !key) return json(res, 200, { ok: true });
-  const cd = s.customer_details || {};
-  const sd = (s.collected_information && s.collected_information.shipping_details) || s.shipping_details || {};
+  if (!ref || !process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return json(res, 200, { ok: true });
   const status = fn(s);
-  const patch = {
-    status,
-    stripe_session_id: s.id,
-    stripe_payment_intent: typeof s.payment_intent === 'string' ? s.payment_intent : (s.payment_intent && s.payment_intent.id) || null,
-    total: typeof s.amount_total === 'number' ? s.amount_total / 100 : undefined,
-    customer_name: sd.name || cd.name || undefined,
-    customer_email: cd.email || undefined,
-    customer_phone: cd.phone || undefined,
-    shipping_address: sd.address ? { nombre: sd.name || cd.name || '', ...sd.address } : undefined,
-    paid_at: status === 'nuevo' ? new Date((ev.created || Date.now() / 1000) * 1000).toISOString() : undefined
-  };
-  /* si cobramos envío para un CP y la dirección final tiene otro, se marca para revisarlo antes de enviar */
-  const cpq = s.metadata && s.metadata.cp_cotizado, cpr = sd.address && sd.address.postal_code;
-  if (cpq && cpr && String(cpr).replace(/\D/g, '') !== cpq && Number((s.metadata || {}).envio || 0) > 0) patch.notes = `Revisar envío: se cotizó para CP ${cpq} y la dirección tiene CP ${cpr}.`;
-  Object.keys(patch).forEach((k) => patch[k] === undefined && delete patch[k]);
-  const r = await fetch(`${url}/rest/v1/orders?reference=eq.${encodeURIComponent(ref)}`, {
-    method: 'PATCH', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(patch)
-  }).catch(() => null);
+  let r;
+  if (status === 'nuevo') {
+    /* pago confirmado: guarda datos del comprador, activa su cupón de próxima compra y marca como usado el que haya aplicado */
+    const f = await finalize(s, ev.created).catch(() => ({ ok: false }));
+    r = { ok: f.ok };
+  } else {
+    r = await sb(`orders?reference=eq.${encodeURIComponent(ref)}&status=eq.pendiente_pago`, { method: 'PATCH', body: { status, stripe_session_id: s.id } });
+    if (status !== 'pendiente_pago' && s.metadata && s.metadata.cupon_siguiente) await sb(`cupones?code=eq.${encodeURIComponent(s.metadata.cupon_siguiente)}&status=eq.pendiente`, { method: 'PATCH', body: { status: 'anulado' } });
+  }
   /* si Supabase falla, respondemos 500 para que Stripe reintente el aviso más tarde */
   if (!r || !r.ok) return json(res, 500, { error: 'No se pudo guardar' });
   return json(res, 200, { ok: true });

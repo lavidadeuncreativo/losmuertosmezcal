@@ -66,3 +66,18 @@ alter table orders add column if not exists delivered_at timestamptz;
 alter table orders add column if not exists origin text; -- cdmx | cuernavaca (interno, nunca se muestra al cliente)
 create index if not exists orders_status_idx on orders (status, created_at desc);
 alter table cotizaciones add column if not exists tipo text default 'ceramica'; -- ceramica | kit
+
+-- v24 · Cupón de 10% para la próxima compra (uno por compra pagada, de un solo uso)
+create table if not exists cupones (
+  code text primary key,                       -- LM-XXXXXX
+  pct int not null default 10 check (pct between 1 and 50),
+  status text not null default 'pendiente' check (status in ('pendiente','activo','usado','anulado')),
+  order_ref text,                              -- pedido que lo generó
+  stripe_session_id text,
+  customer_email text, customer_name text, customer_phone text,
+  created_at timestamptz default now(), activated_at timestamptz,
+  used_at timestamptz, used_order_ref text     -- pedido donde se usó
+);
+alter table cupones enable row level security;
+create index if not exists cupones_email_idx on cupones (lower(customer_email));
+alter table orders add column if not exists next_coupon text;

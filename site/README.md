@@ -48,3 +48,11 @@ Sitio estático + funciones de servidor en Vercel. Sin frameworks: se publica ta
 - `build/build.py`: arma las páginas. Uso: `python3 build/build.py`
 - `assets/js/config.js`: precios, WhatsApp, links de Spotify/YouTube y datos de producto
 - `assets/js/core.js`, `fx.js`, `shop.js`, `forms.js`: lógica separada por responsabilidad
+
+
+## Cupón de próxima compra, envíos y base de datos (v24)
+- Cada pago confirmado genera un código único `LM-XXXXXX` de 10% para la siguiente compra (tabla `cupones`, de un solo uso). Cambia el porcentaje con `NEXT_PURCHASE_PCT`.
+- Ya no hay código público de bienvenida. Promociones manuales opcionales: `DISCOUNT_CODES="NAVIDAD15:15"`.
+- Envío por zona por defecto: 1 $170 · 2 $220 · 3 $270 · 4 $310 · 5 $350 (gratis desde $1,250). Cámbialo con `SHIPPING_ZONES`.
+- `/api/ping` corre una vez al día (vercel.json → crons) para que Supabase gratis no se pause.
+- Variables que pega la persona dueña (son secretas): `SUPABASE_SERVICE_ROLE_KEY`, `STRIPE_WEBHOOK_SECRET`.

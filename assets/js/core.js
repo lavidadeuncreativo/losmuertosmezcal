@@ -55,11 +55,11 @@ window.LMU = (() => {
     setTimeout(() => { ldr.classList.add('out'); ldr.dispatchEvent(new Event('lm:done')); setTimeout(() => ldr.remove(), 1000); }, dur + 500);
   }
   if (gate && !ok()) { gate.hidden = false; lock(true); requestAnimationFrame(() => gate.classList.add('show')); afterLoader(() => setTimeout(() => { const d = $('[name=d]', gate); d && d.focus(); }, 500)); } else afterLoader(() => setTimeout(enter, 250));
+  try { if (localStorage.getItem('lm_code') && /BIENVENIDO10/.test(localStorage.getItem('lm_code'))) { localStorage.removeItem('lm_code'); localStorage.removeItem('lm_code_pct'); } } catch (e) {}
   const f = gate && $('[data-dob]', gate);
   if (f) {
     const ins = ['d', 'm', 'y'].map((n) => f[n]), err = $('[data-dob-err]', f);
     ins.forEach((el, i) => el.addEventListener('input', () => { el.value = el.value.replace(/\D/g, ''); if (el.value.length === el.maxLength && ins[i + 1]) ins[i + 1].focus(); err.hidden = true; }));
-    const eb = $('[data-enter-btn]', f); f.email.addEventListener('input', () => { eb.textContent = /^\S+@\S+\.\S+$/.test(f.email.value.trim()) ? 'Entrar y recibir mi 10%' : 'Entrar'; });
     ins.forEach((el, i) => el.addEventListener('keydown', (e) => { if (e.key === 'Backspace' && !el.value && ins[i - 1]) ins[i - 1].focus(); }));
     f.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -73,8 +73,7 @@ window.LMU = (() => {
       const em = (f.email.value || '').trim();
       if (/^\S+@\S+\.\S+$/.test(em)) {
         fetch('/api/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: em, source: 'edad' }) }).catch(() => {});
-        set('lm_code', 'BIENVENIDO10'); window.dispatchEvent(new Event('lm:code'));
-        setTimeout(() => toast('Listo. Tu 10% de bienvenida (código <b>BIENVENIDO10</b>) ya está aplicado en tu carrito.'), 900);
+        setTimeout(() => toast('Listo, te avisamos cuando salga lote nuevo.'), 900);
       }
       gate.classList.remove('show'); gate.classList.add('bye'); lock(false); setTimeout(() => { gate.hidden = true; enter(); }, calm ? 0 : 550);
     });

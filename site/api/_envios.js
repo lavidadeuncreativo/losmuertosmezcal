@@ -24,10 +24,15 @@ const STATES = [
   ['YUC', 'Yucatán', [97], 4], ['ZAC', 'Zacatecas', [98, 99], 3]
 ].map(([code, name, prefixes, zone]) => ({ code, name, prefixes, zone }));
 
+/* Precio por zona si no hay SHIPPING_ZONES en Vercel. Referencia: tarifas públicas de diciembre 2026 para una caja de ~2 kg
+   (Paquetexpress, FedEx, Estafeta y DHL, servicio terrestre o económico, desde el centro del país), redondeadas hacia arriba
+   para cubrir empaque y seguro. Ajústalas con SHIPPING_ZONES cuando tengas tus tarifas negociadas. */
+const DEFAULT_ZONES = { 1: 170, 2: 220, 3: 270, 4: 310, 5: 350 };
+
 const json = (v, d) => { try { return v ? JSON.parse(v) : d; } catch (e) { return d; } };
 
 const config = () => ({
-  zones: json(process.env.SHIPPING_ZONES, {}),
+  zones: json(process.env.SHIPPING_ZONES, DEFAULT_ZONES),
   states: json(process.env.SHIPPING_STATES, {}),
   areas: json(process.env.SHIP_BLOCKED_AREAS, [{ name: 'Saltillo', cp: ['250', '251', '252'] }]),
   blocked: String(process.env.SHIP_BLOCKED_STATES || '').split(',').map((x) => x.trim().toUpperCase()).filter(Boolean),
@@ -57,4 +62,4 @@ const quote = ({ cp, subtotal = 0, bottles = 1 }) => {
   return { ...base, cost, left: Math.max(0, cfg.freeFrom - subtotal), message: `Envío a ${st.name}: $${cost.toLocaleString('es-MX')}.` };
 };
 
-module.exports = { STATES, stateOf, quote };
+module.exports = { STATES, stateOf, quote, DEFAULT_ZONES };

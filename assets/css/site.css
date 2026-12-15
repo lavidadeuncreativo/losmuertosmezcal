@@ -1336,3 +1336,4 @@ img[src*="/catrinas."]{object-position:50% 12%!important}
 
 /* v24: con el carrito abierto, el asistente no tapa el botón de pagar */
 body.cart-open .asst{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility 0s .2s}
+.ncode{margin:26px 0;padding:22px 24px;border-radius:var(--r);background:var(--bg2);box-shadow:0 0 0 1px var(--line)}.ncode .kick{margin:0 0 6px}.ncode-c{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 8px}.ncode-c span{font:600 30px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em}
