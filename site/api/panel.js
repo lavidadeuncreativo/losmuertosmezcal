@@ -128,8 +128,8 @@ const A = {
   async resumen(body, req, res) {
     const since = new Date(Date.now() - 400 * 86400e3).toISOString();
     const [o, v, i] = await Promise.all([
-      sb(`orders?select=reference,status,created_at,paid_at,total,shipping_cost,items,customer_name,customer_email,customer_phone,discount_code&paid_at=gte.${since}&order=paid_at.desc&limit=3000`, { prefer: '' }),
-      sb(`ventas_manuales?select=id,fecha,sku,qty,precio,total,pago,cliente,anulada&fecha=gte.${since.slice(0, 10)}&limit=3000`, { prefer: '' }),
+      sb(`orders?select=reference,status,created_at,paid_at,shipped_at,delivered_at,total,shipping_cost,items,customer_name,customer_email,customer_phone,discount_code&paid_at=gte.${since}&order=paid_at.desc&limit=3000`, { prefer: '' }),
+      sb(`ventas_manuales?select=id,created_at,fecha,sku,qty,precio,total,pago,cliente,anulada&fecha=gte.${since.slice(0, 10)}&limit=3000`, { prefer: '' }),
       sb('inventario_movs?select=sku,qty&limit=5000', { prefer: '' })
     ]);
     if (!o.ok) return json(res, 502, { error: 'No se pudieron leer los pedidos.' });

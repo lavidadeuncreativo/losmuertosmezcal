@@ -103,24 +103,36 @@ def bare(title, body, css_js):
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/css/panel.css?v={V}"></head><body>{body}<script src="/assets/js/{css_js}.js?v={V}" defer></script></body></html>'''
 
 def panel_page():
-    body = ('<div class="login" id="login" hidden><form id="lg-f"><h1>Pedidos</h1><p class="dim" style="margin:0">Panel de Los Muertos Mezcal.</p>'
+    """Panel interno: la trastienda de Los Muertos. Mismo lenguaje que la página (modos Muerte y Vida)."""
+    ic = {  # íconos de trazo para la barra inferior del celular
+        'inicio': '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
+        'pedidos': '<path d="M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 9h6M9 13h6"/>',
+        'ventas': '<circle cx="12" cy="12" r="8"/><path d="M14.5 9.5c-.6-.9-1.5-1.3-2.5-1.3-1.5 0-2.5.8-2.5 1.9 0 2.6 5 1.4 5 4 0 1.1-1 1.9-2.5 1.9-1.1 0-2-.4-2.6-1.3M12 6.5v1.7M12 15.8v1.7"/>',
+        'inv': '<path d="M10 3h4v4l2 3v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10l2-3z"/><path d="M8 14h8"/>',
+        'res': '<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>'}
+    names = [('inicio', 'Inicio'), ('pedidos', 'Pedidos'), ('ventas', 'Ventas'), ('inv', 'Inventario'), ('res', 'Reseñas')]
+    nav = ''.join(f'<button type="button" data-view="{k}">{n}{"<b class=\"cnt\" data-cnt=\"" + k + "\"></b>" if k in ("pedidos", "res") else ""}</button>' for k, n in names)
+    tab = ''.join(f'<button type="button" data-view="{k}"><svg viewBox="0 0 24 24" aria-hidden="true">{ic[k]}</svg><span>{n}</span>{"<b class=\"cnt\" data-cnt=\"" + k + "\"></b>" if k in ("pedidos", "res") else ""}</button>' for k, n in names)
+    body = (f'<div class="login" id="login" hidden><form id="lg-f">{svg.logo("lg-l", "Los Muertos Mezcal")}<h1>La trastienda</h1><p class="dim">Pedidos, ventas e inventario de Los Muertos.</p>'
             '<label class="sr" for="lg-p">Contraseña</label><input id="lg-p" type="password" autocomplete="current-password" placeholder="Contraseña" required>'
             '<button class="btn" type="submit">Entrar</button><p class="msg" id="lg-msg" aria-live="polite"></p></form></div>'
-            '<div id="app" hidden><div class="top"><div class="in"><h1>Pedidos<small>Los Muertos</small></h1>'
-            '<button class="btn sec" type="button" id="reload">Actualizar</button><button class="lnk" type="button" id="out">Salir</button></div></div>'
-            '<nav class="views" id="views" aria-label="Secciones del panel"><div class="in">'
-            '<button type="button" data-view="pedidos" aria-current="page">Pedidos</button><button type="button" data-view="ventas">Ventas manuales</button>'
-            '<button type="button" data-view="inv">Inventario</button><button type="button" data-view="tab">Tablero</button><button type="button" data-view="res">Reseñas <span id="res-n"></span></button></div></nav>'
-            '<main class="main"><section id="v-pedidos"><p class="hint" id="hint"></p><div class="bar"><div class="tabs" id="tabs" role="tablist" aria-label="Filtrar pedidos"></div>'
-            '<input type="search" id="q" placeholder="Buscar nombre, pedido, teléfono o guía" aria-label="Buscar pedidos"></div><div class="list" id="list"></div></section>'
-            '<section id="v-ventas" hidden></section><section id="v-inv" hidden></section><section id="v-tab" hidden></section><section id="v-res" hidden></section></main></div>'
-            '<div class="scrim" id="scrim" hidden></div><aside class="sheet" id="sheet" hidden aria-label="Pedido"><div class="sh-t"><button type="button" id="sh-x">Cerrar</button></div><div id="sh-body"></div></aside>'
+            f'<div id="app" hidden><header class="top"><div class="in"><a class="brand" href="/panel" aria-label="Inicio del panel">{svg.logo("lg-t", "Los Muertos Mezcal")}</a>'
+            f'<nav class="nav" id="nav" aria-label="Secciones"><span class="ind" aria-hidden="true"></span>{nav}</nav>'
+            '<div class="tools"><button type="button" class="kbtn" id="kopen" aria-label="Buscar pedidos y acciones"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Buscar</span><kbd>⌘K</kbd></button>'
+            '<div class="seg" id="theme" role="group" aria-label="Modo"><button type="button" data-t="muerte">Muerte</button><button type="button" data-t="vida">Vida</button></div>'
+            '<button type="button" class="lnk" id="out">Salir</button></div></div></header>'
+            '<main class="main" id="main"><section id="v-inicio" class="view"></section><section id="v-pedidos" class="view" hidden></section><section id="v-ventas" class="view" hidden></section>'
+            '<section id="v-inv" class="view" hidden></section><section id="v-res" class="view" hidden></section></main>'
+            f'<nav class="tabbar" id="tabbar" aria-label="Secciones">{tab}</nav></div>'
+            '<div class="scrim" id="scrim"></div><aside class="sheet" id="sheet" aria-label="Detalle" aria-hidden="true"><div class="sh-t"><p id="sh-title"></p><button type="button" id="sh-x" aria-label="Cerrar">Cerrar</button></div><div id="sh-body"></div></aside>'
+            '<div class="pal" id="pal" hidden><div class="pal-b" role="dialog" aria-label="Buscar"><input id="pal-q" placeholder="Busca un pedido, cliente o acción" autocomplete="off" aria-label="Buscar"><ul id="pal-l" role="listbox"></ul><p class="pal-h">Enter abre. Esc cierra.</p></div></div>'
             '<div class="toast" id="toast" role="status" aria-live="polite"></div>')
-    return bare('Pedidos · Los Muertos Mezcal', body, 'panel')
+    return (bare('Panel · Los Muertos Mezcal', body, 'panel').replace('<html lang="es-MX">', '<html lang="es-MX" data-theme="vida">')
+            .replace('<head>', '<head><script>try{var t=localStorage.getItem("lm_panel_t");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>', 1))
 
 def pedido_page():
     body = f'<main class="trk-p"><header><a href="/" aria-label="Los Muertos Mezcal">{svg.logo("lg", "Los Muertos Mezcal")}</a></header><div class="trk" id="trk"><p class="dim">Cargando tu pedido…</p></div></main>'
-    return bare('Tu pedido · Los Muertos Mezcal', body, 'pedido')
+    return bare('Tu pedido · Los Muertos Mezcal', body, 'pedido').replace('<html lang="es-MX">', '<html lang="es-MX" data-theme="vida">')
 
 PAGES = {
     'index.html': home, 'etiqueta-blanca.html': lambda: label_page('blanca'), 'etiqueta-negra.html': lambda: label_page('negra'),

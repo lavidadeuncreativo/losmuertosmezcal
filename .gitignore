@@ -10,3 +10,4 @@ dist/
 node_modules/
 .wrangler/
 .dev.vars
+.notes-infra.md
