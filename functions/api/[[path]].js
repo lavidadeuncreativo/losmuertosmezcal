@@ -22,7 +22,8 @@ export async function onRequest({ request, env, params }) {
   // variables de Cloudflare → process.env (como en Vercel)
   globalThis.process = globalThis.process || { env: {} };
   process.env = process.env || {};
-  for (const [k, val] of Object.entries(env || {})) if (typeof val === 'string') process.env[k] = val;
+  // se limpian espacios o saltos de línea que a veces se pegan junto con las claves
+  for (const [k, val] of Object.entries(env || {})) if (typeof val === 'string') process.env[k] = val.trim();
   const url = new URL(request.url);
   const raw = request.method === 'GET' || request.method === 'HEAD' ? '' : await request.text();
   const headers = {}; request.headers.forEach((val, k) => { headers[k] = val; });

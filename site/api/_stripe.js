@@ -14,7 +14,7 @@ const form = (obj, prefix = '', out = []) => {
 };
 
 const stripe = async (path, { method = 'GET', body, query } = {}) => {
-  const key = process.env.STRIPE_SECRET_KEY;
+  const key = String(process.env.STRIPE_SECRET_KEY || '').trim();
   const url = `https://api.stripe.com/v1/${path}${query ? '?' + form(query) : ''}`;
   const r = await fetch(url, {
     method,
