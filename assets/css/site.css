@@ -1300,3 +1300,30 @@ img[src*="/catrinas."]{object-position:50% 12%!important}
 @media (max-width:560px){.ssim-r{grid-template-columns:1fr}}
 .drawer .df .code .btn,.drawer .df .cpq-r .btn{width:auto;flex:none;padding:0 16px;height:40px}
 .drawer .df .code input,.drawer .df .cpq-r input{flex:1 1 auto;width:auto}
+
+/* v23 · armador de kits */
+.kb{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,3vw,40px);align-items:start;margin-top:clamp(24px,4vw,48px)}
+.kb-pics{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:sticky;top:90px}
+.kb-pics img{width:100%;height:100%;object-fit:cover;border-radius:18px;aspect-ratio:3/4}
+.kb-pics img:first-child{grid-column:1/-1;aspect-ratio:4/3.4}
+.kb-f{background:var(--bg2);border-radius:24px;padding:clamp(18px,3vw,30px);border:1px solid var(--line)}
+.kb-qty{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line2);border-radius:999px;padding:4px}
+.kb-qty button{width:38px;height:38px;border-radius:50%;font-size:20px}.kb-qty button:hover{background:var(--bg3)}
+.kb-qty input{width:64px;text-align:center;border:0;background:transparent;color:var(--fg);font:inherit;font-size:18px;-moz-appearance:textfield}
+.kb-qty input::-webkit-outer-spin-button,.kb-qty input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.kb-sum{margin:8px 0 14px;padding:16px;border-radius:16px;background:var(--bg3)}
+.kb-sum ul{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px;font-size:15px}
+.kb-sum li{display:flex;justify-content:space-between;gap:10px}.kb-sum li span:last-child{color:var(--fg2);white-space:nowrap}
+.kb-tot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+.kb-tot b{font-size:22px}.kb-tot.big b{font-size:28px;color:var(--red)}
+.kb-sum p{margin:10px 0 0}
+.kb-f .btn.big{width:100%}
+@media (max-width:860px){.kb{grid-template-columns:1fr}.kb-pics{position:static}}
+.kb-f fieldset{border:0;margin:0;padding:0 0 14px}
+.kb-f legend{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600;margin:16px 0 12px;padding:0}
+.kb-f legend b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--fg);color:var(--bg);font-size:12px;font-weight:600}
+.kb-f fieldset:first-of-type legend{margin-top:0}
+.kb-sub{margin:12px 0 8px}
+.kb-f .sw span{height:auto;min-height:50px;padding:10px 16px;line-height:1.25}
+.kb-f input[type=checkbox]:checked+span::before{content:"✓";font-weight:700}
+@media (max-width:860px){.kb-pics{grid-template-columns:1fr}.kb-pics img:not(:first-child){display:none}}

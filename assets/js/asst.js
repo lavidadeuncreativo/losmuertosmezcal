@@ -109,7 +109,7 @@
   const go = (id, url) => { cerrar(); const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else location.href = url; };
   const personalizar = () => go('ceramica', '/ceramica#ceramica');
   const cotizar = (kit) => { cerrar(); const k = kit === true && $('[data-kit-link]'); if (k) return k.click(); const t = $('[data-pz-tab=evento]'); if (t) { t.click(); document.getElementById('cotizar').scrollIntoView({ behavior: 'smooth', block: 'start' }); } else location.href = kit === true ? '/#kits' : '/ceramica#cotizar'; };
-  const kits = () => bot(['También armamos kits personalizados para regalar: tu mezcal con detalles a la medida de la ocasión.', 'Son por cotización. Dinos para quién es y cuántos necesitas, y te mandamos opciones y precio.'], [['Cotizar un kit', () => cotizar(true)], ['Mejor una botella', regalo]]);
+  const kits = () => bot(['Armamos kits de regalo: caja de madera grabada con tu mezcal, mezcaleros de barro pintados a mano y platito para la naranja y la sal.', 'El de 1 Espadín con todo sale en unos $1,400. Tú eliges qué lleva y ves el precio al momento.'], [['Armar mi kit', () => cotizar(true)], ['Mejor una botella', regalo]]);
 
   /* ---------- reglas para cuando no hay IA ---------- */
   const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -175,7 +175,7 @@
   const restore = () => {
     if (!state.log.length) return false;
     log.innerHTML = ''; state.log.forEach((m) => paint(m.html, m.who, false));
-    const map = { 'Ayúdame a elegir': inicio, 'Tengo una duda': dudas, 'Hablar con una persona': persona, 'Ir a pagar': pagar, 'Ir a la cotización': cotizar, 'Ver kits personalizados': kits, 'Cotizar un kit': () => cotizar(true), 'Un kit de regalo': kits };
+    const map = { 'Ayúdame a elegir': inicio, 'Tengo una duda': dudas, 'Hablar con una persona': persona, 'Ir a pagar': pagar, 'Ir a la cotización': cotizar, 'Ver kits personalizados': kits, 'Cotizar un kit': () => cotizar(true), 'Armar mi kit': () => cotizar(true), 'Un kit de regalo': kits };
     options((state.opts || []).length ? state.opts.map((l) => (map[l] ? [l, map[l]] : /^Pagar mi carrito/.test(l) ? [l, pagar] : l)) : base());
     return true;
   };

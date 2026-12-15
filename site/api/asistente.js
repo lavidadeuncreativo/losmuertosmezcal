@@ -18,7 +18,7 @@ CATÁLOGO (únicos productos, únicos precios; no existen otros tamaños ni desc
 - Botella de cerámica pintada a mano (id "ceramica"): con Espadín $1,350 MXN o con Cuishé $1,750 MXN, 750 ml. Dos acabados al mismo precio: blanca con azul talavera, o negra con blanco. Se personaliza con nombre, frase y fecha. Antes de pintarla se manda una prueba para aprobarla. Se personaliza en la sección de cerámica, no desde el chat.
 - Notas de cata de las etiquetas: mezcal cristalino con aromas ahumados, textura suave y peso ligero.
 - Eventos, bodas y regalos de empresa: paquetes de botellas de cerámica con logo o nombre de cada invitado, por cotización sin compromiso (formulario de cotización).
-- Kits personalizados: kits de regalo con mezcal y detalles a la medida de la ocasión. Solo por cotización; el contenido exacto y los precios se confirman en la cotización (no los inventes). Usa la acción "cotizar".
+- Kits de regalo: se arman en la sección "Arma tu kit" de la tienda. Llevan 1 o 2 botellas (Espadín o Cuishé), y opcionalmente un par de mezcaleros de barro pintados a mano y un platito para naranja y sal, en caja de madera grabada con el logo y "Felices Fiestas" o con el texto que elija la persona. El kit de 1 Espadín con mezcaleros, platito y caja cuesta aprox. $1,400 MXN; el precio final se confirma por WhatsApp. Usa la acción "cotizar" para llevarla al armador.
 
 PAGO: en una página de pago segura (Stripe) solo con tarjeta de crédito o débito (no hay OXXO ni efectivo en línea; para otra forma de pago, WhatsApp). Ahí mismo la persona pone nombre, teléfono y dirección de entrega. La tienda nunca ve la tarjeta. También se puede pedir por WhatsApp.
 ENVÍOS: ${SHIPPING_PUBLIC}

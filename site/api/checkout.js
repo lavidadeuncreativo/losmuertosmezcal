@@ -79,6 +79,11 @@ module.exports = async (req, res) => {
   if (!useStripe && !useMP) return json(res, 503, { error: 'Los pagos en línea se están configurando. Mientras, puedes pedir por WhatsApp.' });
   const body = await guard(req, res, { max: 20, name: 'checkout' });
   if (!body) return;
+  /* Modo pedido por WhatsApp: si CHECKOUT_MODE=whatsapp, o si en el dominio real todavía hay una llave de PRUEBA de Stripe,
+     no se cobra en línea (evita pagos de prueba con clientes reales) y el carrito manda el pedido por WhatsApp. */
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '');
+  const testKeyOnLive = useStripe && /^sk_test_/.test(process.env.STRIPE_SECRET_KEY) && /(^|\.)losmuertosmezcal\.mx$/.test(host);
+  if (process.env.CHECKOUT_MODE === 'whatsapp' || testKeyOnLive) return json(res, 409, { whatsapp: true, error: 'Por ahora tomamos los pedidos por WhatsApp: te confirmamos tu pedido y te mandamos tu liga de pago.' });
   const { lines, customErr, pct, code } = lineItems(body);
   if (customErr) return json(res, 400, { error: 'A tu cerámica le falta el nombre o la palabra principal.' });
   if (!lines.length) return json(res, 400, { error: 'Tu carrito está vacío.' });

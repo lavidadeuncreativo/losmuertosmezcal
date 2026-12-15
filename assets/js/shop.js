@@ -81,8 +81,15 @@
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-add]'); if (!b) return; const q = Number((b.dataset.qtyFrom && ($(b.dataset.qtyFrom) || {}).textContent) || 1); add(b.dataset.add, q); note(''); openCart(); });
 
   if (drawer) {
+    const orderText = () => {
+      const cpv = String(get('lm_cp', '') || '');
+      const sub = lines.reduce((t, l) => t + (priceOf(l) || 0) * l.qty, 0);
+      const ship = shipQ && shipQ.ok && !shipQ.blocked ? (shipQ.free ? 'gratis' : shipQ.cost > 0 ? money(shipQ.cost) : 'por confirmar') : 'por confirmar';
+      return 'Quihubo, quiero pedir Los Muertos Mezcal:\n' + lines.map((l) => `- ${l.qty} × ${P[l.id].name}${l.custom ? ` (${l.custom.mezcal === 'cuishe' ? 'Cuishé' : 'Espadín'}, ${l.custom.color}, "${l.custom.l1}"${l.custom.l2 ? ', ' + l.custom.l2 : ''}${l.custom.l3 ? ', ' + l.custom.l3 : ''})` : ''} · ${money((priceOf(l) || 0) * l.qty)}`).join('\n')
+        + `\nSubtotal: ${money(sub)}` + (cpv ? `\nCódigo postal: ${cpv} · Envío: ${ship}` : '') + (get('lm_code', '') ? `\nCódigo: ${get('lm_code', '')}` : '');
+    };
     $('[data-wa]', drawer).addEventListener('click', (e) => {
-      const u = wa('Quihubo, quiero pedir Los Muertos Mezcal:\n' + lines.map((l) => `- ${l.qty} × ${P[l.id].name}${l.custom ? ` (${l.custom.color}, "${l.custom.l1}"${l.custom.l2 ? ', ' + l.custom.l2 : ''}${l.custom.l3 ? ', ' + l.custom.l3 : ''})` : ''}`).join('\n'));
+      const u = wa(orderText());
       if (!u) { e.preventDefault(); note('Todavía no configuramos el WhatsApp de la tienda.'); } else e.currentTarget.href = u;
     });
     $('[data-pay]', drawer).addEventListener('click', async (e) => {
@@ -94,6 +101,11 @@
         const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: get('lm_code', ''), cp: get('lm_cp', ''), items: lines.map((l) => ({ id: l.id, qty: l.qty, custom: l.custom })) }) });
         const j = await res.json().catch(() => ({}));
         if (res.ok && j.url) { track('Ir a pagar', { piezas: lines.reduce((n, l) => n + l.qty, 0) }); location.href = j.url; return; }
+        if (res.status === 409 && j.whatsapp) {
+          const u = wa(orderText()); track('Pedido por WhatsApp', { piezas: lines.reduce((n, l) => n + l.qty, 0) });
+          note(j.error); if (u) open(u, '_blank', 'noopener');
+          btn.disabled = false; btn.textContent = 'Pedir por WhatsApp'; return;
+        }
         note(j.error || 'No pudimos abrir el pago. Inténtalo otra vez o pídelo por WhatsApp.');
       } catch (err) { note('No pudimos conectar con el pago. Inténtalo otra vez o pídelo por WhatsApp.'); }
       btn.disabled = false; btn.textContent = 'Ir a pagar';
@@ -115,6 +127,41 @@
   }
   addEventListener('lm:code', render);
   render();
+  /* armador de kits: precio estimado con los precios de referencia de config.js y pedido por WhatsApp */
+  $$('[data-kit]').forEach((f) => {
+    const K = LM.kit || {}, B = K.botellas || {}, name = { espadin: 'Espadín', cuishe: 'Cuishé' };
+    const read = () => {
+      const nb = f.nb.value === '2' ? 2 : 1, q = Math.max(1, Math.min(500, parseInt(f.qty.value, 10) || 1));
+      const items = [[`Botella de ${name[f.b1.value]} 750 ml`, B[f.b1.value] || 0]];
+      if (nb === 2) items.push([`Botella de ${name[f.b2.value]} 750 ml`, B[f.b2.value] || 0]);
+      if (f.mezcaleros.checked) items.push(['Par de mezcaleros pintados a mano', K.mezcaleros || 0]);
+      if (f.plato.checked) items.push(['Platito para naranja y sal', K.plato || 0]);
+      items.push([f.grabado.value === 'texto' ? 'Caja de madera grabada con tu texto' : 'Caja de madera grabada con el logo', (K.caja || 0) + (f.grabado.value === 'texto' ? (K.grabado || 0) : 0)]);
+      const each = items.reduce((t, i) => t + i[1], 0);
+      return { nb, q, items, each, total: each * q, texto: f.texto.value.trim() };
+    };
+    const upd = () => {
+      const k = read();
+      $('[data-b2]', f).hidden = k.nb !== 2;
+      $('[data-kit-txt]', f).hidden = f.grabado.value !== 'texto';
+      $('[data-kit-cnt]', f).textContent = `${f.texto.value.length}/40`;
+      $('[data-kit-lines]', f).innerHTML = k.items.map(([t, p]) => `<li><span>${esc(t)}</span><span>${money(p)}</span></li>`).join('');
+      $('[data-kit-each]', f).textContent = money(k.each);
+      $('[data-kit-allrow]', f).hidden = k.q < 2; $('[data-kit-all]', f).textContent = money(k.total);
+      f.qty.value = k.q;
+    };
+    f.addEventListener('input', upd); f.addEventListener('change', upd);
+    $$('[data-kq]', f).forEach((b) => b.addEventListener('click', () => { f.qty.value = (parseInt(f.qty.value, 10) || 1) + Number(b.dataset.kq); upd(); }));
+    f.addEventListener('submit', (e) => {
+      e.preventDefault(); const k = read(), err = $('[data-kit-err]', f);
+      if (f.grabado.value === 'texto' && !k.texto) { err.hidden = false; err.textContent = 'Escribe el texto que quieres grabar en la caja.'; f.texto.focus(); return; }
+      err.hidden = true;
+      const msg = `Quihubo, quiero ${k.q > 1 ? k.q + ' kits' : 'un kit'} de regalo de Los Muertos Mezcal:\n` + k.items.map(([t]) => '- ' + t).join('\n') + (f.grabado.value === 'texto' ? `\nTexto para grabar: "${k.texto}"` : '') + `\nEstimado: ${money(k.each)} por kit` + (k.q > 1 ? ` · ${money(k.total)} total` : '') + (get('lm_cp', '') ? `\nCódigo postal: ${get('lm_cp', '')}` : '');
+      const u = wa(msg); track('Kit por WhatsApp', { kits: k.q, botellas: k.nb });
+      if (u) open(u, '_blank', 'noopener'); else { err.hidden = false; err.textContent = 'Todavía no configuramos el WhatsApp de la tienda.'; }
+    });
+    upd();
+  });
   /* simulador de envío en la página de envíos */
   $$('[data-ship-sim]').forEach((f) => f.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -178,11 +225,10 @@
     const tabs = $$('[data-pz-tab]', pz.parentElement), q = $('[data-quote]', pz), qok = $('[data-q-ok]', pz), qerr = $('[data-q-err]', pz);
     const setTab = (v) => { pz.dataset.tab = v; tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.pzTab === v))); f.hidden = v !== 'uno'; if (q) q.hidden = v !== 'evento'; if (qok) qok.hidden = true; };
     tabs.forEach((b) => b.addEventListener('click', () => setTab(b.dataset.pzTab)));
-    if (location.hash === '#cotizar' || location.hash === '#kits') setTab('evento');
+    if (location.hash === '#cotizar') setTab('evento');
     /* tipo de cotización: con "kit" se ocultan color y frente (son de la cerámica) y cambia la pregunta de cantidad */
     const setTipo = (t) => { if (!q) return; const kit = t === 'kit'; $$('[data-cer-only]', q).forEach((x) => { x.hidden = kit; }); const l = $('[data-qty-l]', q); if (l) l.textContent = kit ? '¿Cuántos kits?' : '¿Cuántas botellas?'; let n = 0; $$('fieldset', q).forEach((fs) => { const bb = $('legend b', fs); if (bb && !fs.hidden) bb.textContent = ++n; }); const r = q.querySelector(`input[name=qtipo][value=${kit ? 'kit' : 'ceramica'}]`); if (r) r.checked = true; };
-    if (location.hash === '#kits') setTipo('kit');
-    $$('[data-kit-link]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); setTab('evento'); setTipo('kit'); document.getElementById('cotizar').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+    $$('[data-kit-link]').forEach((a) => a.addEventListener('click', (e) => { const kb = document.getElementById('kits'); e.preventDefault(); if (kb) return kb.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTab('evento'); setTipo('kit'); document.getElementById('cotizar').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
     if (q) {
       q.addEventListener('change', (e) => { if (e.target.name === 'qtipo') setTipo(e.target.value); if (e.target.name === 'qcolor') { f.color.value = e.target.value === 'negra' ? 'negra' : 'blanca'; upd(); } });
       q.addEventListener('submit', async (e) => {
