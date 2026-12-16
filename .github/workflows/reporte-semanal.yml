@@ -1,0 +1,13 @@
+# Cada lunes a las 9:00 a.m. (hora de CDMX) le pide a la página que mande el reporte semanal.
+# La página solo lo manda a los correos de ADMIN_EMAIL y nunca más de una vez cada 6 días.
+name: Reporte semanal
+on:
+  schedule:
+    - cron: '0 15 * * 1'
+  workflow_dispatch: {}
+jobs:
+  reporte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: curl -fsS -X POST https://losmuertosmezcal.mx/api/reporte

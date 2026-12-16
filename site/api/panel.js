@@ -261,6 +261,13 @@ const A = {
     return json(res, 200, { ok: true, order: view(r.data[0]) });
   },
 
+  /* reporte semanal a pedido (botón en Inicio): siempre se manda */
+  async reporte(body, req, res) {
+    if (!process.env.RESEND_API_KEY) return json(res, 503, { error: 'Falta la clave de Resend.' });
+    const r = await require('./_reporte').mandar({ force: true }).catch(() => ({ ok: false }));
+    return json(res, r.ok ? 200 : 502, r.ok ? { ok: true } : { error: 'No se pudo mandar el reporte.' });
+  },
+
   /* mandar (o volver a mandar) un correo desde la ficha del pedido */
   async correo(body, req, res) {
     const kind = ['pedido', 'envio', 'admin'].includes(body.kind) ? body.kind : '';

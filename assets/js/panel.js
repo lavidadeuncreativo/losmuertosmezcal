@@ -483,7 +483,7 @@
         '<section class="panel s3 rvs"><div class="ph"><h3>Reseñas</h3><button type="button" class="lnk" data-go="res">Revisar</button></div><p class="big">' + (pub.length ? avgS.toFixed(1) : '–') + '</p><p class="st" aria-hidden="true">' + '★★★★★'.slice(0, Math.round(avgS)) + '<span>' + '★★★★★'.slice(Math.round(avgS)) + '</span></p><p class="small dim">' + pub.length + plural(pub.length, ' publicada', ' publicadas') + (revs.length ? ', <b class="ink">' + revs.length + ' por revisar</b>' : '') + '</p>' + (S.res[0] ? '<blockquote class="lastr"><p>“' + esc(String(S.res[0].body || '').slice(0, 140)) + (String(S.res[0].body || '').length > 140 ? '…' : '') + '”</p><footer>' + esc(S.res[0].name) + ', ' + esc(ago(S.res[0].created_at)) + (S.res[0].status === 'pendiente' ? '. Por revisar' : '') + '</footer></blockquote>' : '') + '</section>' +
         '<section class="panel s4"><div class="ph"><h3>Lo último que pasó</h3></div>' + feed() + '</section>' +
       '</div>' +
-      '<p class="dl"><span>Descargar para Excel:</span><button type="button" class="lnk" data-csv="pedidos">Pedidos</button><button type="button" class="lnk" data-csv="clientes">Clientes</button><button type="button" class="lnk" data-csv="ventas">Ventas manuales</button></p>';
+      '<p class="dl"><button type="button" class="lnk" data-rep>Mandarme el reporte semanal ahora</button><span>Descargar para Excel:</span><button type="button" class="lnk" data-csv="pedidos">Pedidos</button><button type="button" class="lnk" data-csv="clientes">Clientes</button><button type="button" class="lnk" data-csv="ventas">Ventas manuales</button></p>';
     $$('[data-n]', el).forEach(countUp); fillBottles(el);
   }
   $('#v-inicio').addEventListener('click', function (e) {
@@ -494,6 +494,7 @@
     var ck = e.target.closest('[data-ck]'); if (ck) return openCust(ck.dataset.ck);
     var g = e.target.closest('[data-go]'); if (g) { if (g.dataset.tab) S.tab = g.dataset.tab; var mv = g.hasAttribute('data-mov'); show(g.dataset.go); if (mv) setTimeout(openMov, 320); return; }
     var c = e.target.closest('[data-csv]'); if (c) csv(c.dataset.csv);
+    var rp = e.target.closest('[data-rep]'); if (rp) { rp.disabled = true; rp.textContent = 'Armando el reporte…'; api('reporte').then(function (j) { rp.disabled = false; rp.textContent = 'Mandarme el reporte semanal ahora'; toast(j.ok ? 'Reporte mandado a tus correos.' : j.error || 'No se pudo mandar.', !j.ok); }).catch(function () { rp.disabled = false; }); }
   });
   function feed() {
     var ev = [];
@@ -504,7 +505,7 @@
     });
     S.sum.ventas.forEach(function (v) { ev.push([v.created_at || v.fecha, '', 'Venta manual: ' + v.qty + ' ' + esc(SHORT[v.sku] || v.sku) + (v.cliente ? ' a ' + esc(v.cliente) : '') + ', ' + money(v.total)]); });
     S.res.forEach(function (r) { ev.push([r.created_at, '', 'Nueva reseña de ' + esc(r.name) + ' (' + r.stars + ' de 5)']); });
-    ((S.crm && S.crm.toques) || []).slice(0, 30).forEach(function (t) { if (t.estado === 'hecho') ev.push([t.created_at, 'b', 'Le escribiste a un cliente: ' + esc((TPL[t.tipo] || {}).t || (/^temporada/.test(t.tipo) ? 'campaña de temporada' : t.tipo))]); });
+    ((S.crm && S.crm.toques) || []).slice(0, 30).forEach(function (t) { if (t.estado === 'hecho' && t.tipo !== 'reporte') ev.push([t.created_at, 'b', 'Le escribiste a un cliente: ' + esc((TPL[t.tipo] || {}).t || (/^temporada/.test(t.tipo) ? 'campaña de temporada' : t.tipo))]); });
     ev.sort(function (a, b) { return dt(b[0]) - dt(a[0]); });
     if (!ev.length) return '<p class="empty-s">Cuando entren pedidos, ventas o reseñas, aparecen aquí.</p>';
     return '<ul class="feed">' + ev.slice(0, 7).map(function (e) { return '<li><i class="' + e[1] + '"></i><span>' + (e[3] ? '<a href="#" data-ref="' + e[3] + '">' + e[2] + '</a>' : e[2]) + '</span><small>' + ago(e[0]) + '</small></li>'; }).join('') + '</ul>';
