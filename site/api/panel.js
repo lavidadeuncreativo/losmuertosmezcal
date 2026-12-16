@@ -261,6 +261,26 @@ const A = {
     return json(res, 200, { ok: true, order: view(r.data[0]) });
   },
 
+  /* mandar (o volver a mandar) un correo desde la ficha del pedido */
+  async correo(body, req, res) {
+    const kind = ['pedido', 'envio', 'admin'].includes(body.kind) ? body.kind : '';
+    if (!kind) return json(res, 400, { error: 'Correo no válido.' });
+    if (!process.env.RESEND_API_KEY) return json(res, 503, { error: 'Falta la clave de Resend (RESEND_API_KEY en Cloudflare).' });
+    let o = await P.getOrder(clean(body.ref, 30));
+    if (!o) return json(res, 404, { error: 'No encontré ese pedido.' });
+    if (o.status === 'pendiente_pago' && kind !== 'admin') return json(res, 409, { error: 'Este pedido todavía no está pagado.' });
+    if (kind !== 'admin' && !o.customer_email) return json(res, 400, { error: 'Este pedido no tiene correo del cliente.' });
+    o = await withToken(o);
+    const stamp = String(Date.now());
+    const m = kind === 'pedido' ? correo.pedidoCliente(o) : kind === 'envio' ? correo.envioCliente(o, P.trackUrl(o)) : correo.pedidoAdmin(o);
+    const to = kind === 'admin' ? String(process.env.ADMIN_EMAIL || '').split(',').map((x) => x.trim()).filter(Boolean) : o.customer_email;
+    const r = await correo.send({ to, ...m, key: `manual-${kind}-${o.reference}-${stamp}` });
+    if (!r.ok) return json(res, 502, { error: r.status === 403 || r.status === 422 ? 'Resend no lo mandó. Revisa que el dominio esté verificado en Resend.' : 'No se pudo mandar el correo.', detail: r.status });
+    const h = addHistory(o, { mail: kind });
+    await P.patchOrder(o.reference, { history: h });
+    return json(res, 200, { ok: true, to: kind === 'admin' ? (to.length === 1 ? 'tu correo de avisos' : 'tus ' + to.length + ' correos de avisos') : o.customer_email, order: view({ ...o, history: h }) });
+  },
+
   async wa(body, req, res) {
     const o = await P.getOrder(clean(body.ref, 30), 'reference,history');
     if (!o) return json(res, 404, { error: 'No encontré ese pedido.' });
