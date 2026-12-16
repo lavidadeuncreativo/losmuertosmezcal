@@ -11,4 +11,4 @@ SUPABASE_URL = "https://iypwmqlitgizzcuykefz.supabase.co"
 # Correos automáticos (Resend). La clave RESEND_API_KEY va como Secret en Cloudflare, nunca aquí.
 MAIL_FROM = "Los Muertos Mezcal <hola@losmuertosmezcal.mx>"
 MAIL_REPLY_TO = "losmuertosmezcal@gmail.com"
-ADMIN_EMAIL = "losmuertosmezcal@gmail.com"
+ADMIN_EMAIL = "losmuertosmezcal@gmail.com,lavidadeuncreativo@gmail.com,rebeca@losmuertosmezcal.mx"
