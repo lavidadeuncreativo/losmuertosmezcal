@@ -30,12 +30,12 @@ async function datos(now = Date.now()) {
   const [orders, ventas, movs, revs, cups] = await Promise.all([
     get(`orders?select=reference,status,paid_at,shipped_at,delivered_at,created_at,total,items,customer_name,customer_email,customer_phone&paid_at=gte.${b}&order=paid_at.desc&limit=3000`),
     get(`ventas_manuales?select=fecha,sku,qty,total,cliente,telefono,anulada&fecha=gte.${b.slice(0, 10)}&limit=3000`),
-    get('inventario_movs?select=sku,qty&limit=5000'),
+    get('inventario_movs?select=sku,qty,tipo&limit=5000'),
     get('reviews?select=status,stars,created_at&limit=2000'),
     get(`cupones?select=status,created_at,used_at&created_at=gte.${b}&limit=3000`)
   ]);
   const open = await get('orders?select=reference,status,paid_at,shipped_at,customer_name&status=in.(nuevo,preparando,enviado)&order=paid_at.asc&limit=200');
-  const [cot, subs, exps] = await Promise.all([cnt('cotizaciones', 'created_at', a), cnt('subscribers', 'created_at', a), cnt('expedientes', 'created_at', a)]);
+  const [cot, subs, exps, cotPend] = await Promise.all([cnt('cotizaciones', 'created_at', a), cnt('subscribers', 'created_at', a), cnt('expedientes', 'created_at', a), get('cotizaciones?select=id&status=eq.nueva&limit=500').then((x) => x.length)]);
   const ev = [];
   orders.filter((o) => PAID.includes(o.status) && o.paid_at).forEach((o) => { const u = {}; (o.items || []).forEach((i) => { const s = SKU_OF[i.id]; if (s) u[s] = (u[s] || 0) + (Number(i.quantity) || 1); }); ev.push({ at: Date.parse(o.paid_at), ch: 'web', total: Number(o.total || 0), u, who: String(o.customer_phone || o.customer_email || o.customer_name || '').toLowerCase() }); });
   ventas.filter((v) => !v.anulada).forEach((v) => ev.push({ at: Date.parse(v.fecha + 'T12:00:00-06:00'), ch: 'man', total: Number(v.total || 0), u: { [v.sku]: Number(v.qty) || 0 }, who: String(v.telefono || v.cliente || '').toLowerCase() }));
@@ -51,7 +51,7 @@ async function datos(now = Date.now()) {
     nuevos: open.filter((o) => o.status === 'nuevo'), prep: open.filter((o) => o.status === 'preparando' && Date.now() - Date.parse(o.paid_at) > 2 * DAY), camino: open.filter((o) => o.status === 'enviado' && o.shipped_at && Date.now() - Date.parse(o.shipped_at) > 7 * DAY),
     revPend: revs.filter((r) => r.status === 'pendiente').length, revNew: revs.filter((r) => Date.parse(r.created_at) >= Date.parse(a)).length,
     cupNew: cups.filter((c) => c.status !== 'pendiente' && Date.parse(c.created_at) >= Date.parse(a)).length, cupUsed: cups.filter((c) => c.used_at && Date.parse(c.used_at) >= Date.parse(a)).length,
-    cot, subs, exps, stock, invOn: movs.length > 0, occ: occasion(now)
+    cot, subs, exps, cotPend, stock, invOn: movs.some((m) => m.tipo === 'entrada' || m.tipo === 'ajuste'), occ: occasion(now)
   };
 }
 
@@ -63,7 +63,7 @@ function recomendaciones(d) {
   if (!d.invOn) r.push('Captura el conteo inicial de botellas en Bodega. Sin él, el panel no te puede avisar cuando se esté acabando algo.');
   else { const low = Object.entries(d.stock).filter(([k, v]) => v <= LOW); if (low.length) r.push(`Quedan pocas botellas: ${low.map(([k, v]) => `${NAME[k]} (${v})`).join(', ')}.`); }
   if (d.revPend) r.push(`Publica o descarta ${pl(d.revPend, 'reseña', 'reseñas')} en el panel. Las reseñas publicadas suben la calificación en la página.`);
-  if (d.cot) r.push(`Llegaron ${pl(d.cot, 'cotización', 'cotizaciones')}. Contesta por WhatsApp el mismo día: es la venta más grande que puede llegar.`);
+  if (d.cotPend) r.push(`${d.cotPend === 1 ? 'Hay 1 cotización' : 'Hay ' + d.cotPend + ' cotizaciones'} sin contestar. Ábrela en el panel, en Clientes, y contesta por WhatsApp el mismo día.`);
   if (d.n === 0) r.push('Semana sin ventas. Manda la campaña de temporada desde Clientes y publica una historia con link a la tienda.');
   else if (d.ventaAnt && d.venta < d.ventaAnt * 0.7) r.push(`Vendiste menos que la semana pasada (${money(d.venta)} contra ${money(d.ventaAnt)}). Escríbele a quien ya te compró: en Clientes está la lista de a quién escribirle hoy.`);
   if (d.occ && d.occ.days <= 21) r.push(`Faltan ${pl(d.occ.days, 'día', 'días')} para ${d.occ.n}. Avisa la fecha límite de envío y prepara los mensajes en Clientes, Campaña de temporada.`);
@@ -77,7 +77,7 @@ function render(d) {
   const row = (k, v) => `<tr><td style="padding:7px 0;font-size:15px;color:#33312D;border-bottom:1px solid #F1ECE4">${k}</td><td align="right" style="padding:7px 0;font-size:15px;color:#17161A;border-bottom:1px solid #F1ECE4;white-space:nowrap"><b>${v}</b></td></tr>`;
   const h3 = (t) => `<h3 style="margin:26px 0 8px;font-size:15px;font-weight:600;color:#17161A">${t}</h3>`;
   const prods = Object.keys(NAME).filter((k) => d.bySku[k]).map((k) => row(NAME[k], pl(d.bySku[k], 'botella', 'botellas'))).join('') || row('Sin botellas vendidas', '');
-  const pend = [row('Pedidos por confirmar', d.nuevos.length), row('Más de 2 días en Preparando', d.prep.length), row('En camino hace más de 7 días', d.camino.length), row('Reseñas por revisar', d.revPend)].join('');
+  const pend = [row('Pedidos por confirmar', d.nuevos.length), row('Cotizaciones sin contestar', d.cotPend), row('Más de 2 días en Preparando', d.prep.length), row('En camino hace más de 7 días', d.camino.length), row('Reseñas por revisar', d.revPend)].join('');
   const entra = [row('Cotizaciones nuevas', d.cot), row('Suscriptores nuevos', d.subs), row('Historias de Expedientes', d.exps), row('Reseñas nuevas', d.revNew), row('Cupones que se usaron', d.cupUsed)].join('');
   const bod = d.invOn ? Object.entries(d.stock).map(([k, v]) => row(NAME[k], `<span style="color:${v <= LOW ? '#C0180F' : '#17161A'}">${v}</span>`)).join('') : row('Falta el conteo inicial', '');
   const recs = recomendaciones(d).map((t) => `<li style="margin:0 0 10px;font-size:15px;line-height:1.5;color:#33312D">${esc(t)}</li>`).join('');
@@ -97,7 +97,7 @@ ${h3('En bodega')}<table role="presentation" width="100%" cellpadding="0" cellsp
 ${d.occ ? `<p style="margin:22px 0 0;font-size:14px;color:#6B675F">Próxima fecha que vende: <b style="color:#17161A">${d.occ.n}</b>, en ${pl(d.occ.days, 'día', 'días')}.</p>` : ''}
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 0"><tr><td style="border-radius:999px;background:#17161A"><a href="${SITE}/panel" style="display:inline-block;padding:13px 22px;font-size:15px;font-weight:600;color:#fff;text-decoration:none">Abrir el panel</a></td><td style="padding-left:14px"><a href="https://dash.cloudflare.com/5ca15f9769fae32aa92f626d38a09794/web-analytics" style="font-size:14px;color:#6B675F">Ver visitas en Cloudflare</a></td></tr></table>
 </td></tr><tr><td align="center" style="padding:16px 0 0;font-size:12px;color:#6B675F">Llega cada lunes a las 9 a.m. Se arma solo con los datos de la tienda.</td></tr></table></td></tr></table></body></html>`;
-  const text = `Reporte semanal Los Muertos Mezcal\n${money(d.venta)} vendidos (${d.n} ventas, ${d.botellas} botellas). ${delta(d.venta, d.ventaAnt)}\n\nQué hacer:\n${recomendaciones(d).map((t, i) => `${i + 1}. ${t}`).join('\n')}\n\n${SITE}/panel`;
+  const text = `Reporte semanal Los Muertos Mezcal\n${money(d.venta)} vendidos (${pl(d.n, 'venta', 'ventas')}, ${pl(d.botellas, 'botella', 'botellas')}). ${delta(d.venta, d.ventaAnt)}\n\nQué hacer:\n${recomendaciones(d).map((t, i) => `${i + 1}. ${t}`).join('\n')}\n\n${SITE}/panel`;
   return { subject: `Reporte semanal · ${money(d.venta)} vendidos · ${day(d.desde)} al ${day(d.hasta)}`, html, text };
 }
 

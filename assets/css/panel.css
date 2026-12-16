@@ -220,6 +220,7 @@ kbd{font:500 11.5px var(--mono);border:1px solid var(--line2);border-radius:6px;
 .todo .tt b{display:block;font-weight:600}.todo .tt span{display:block;font-size:13.5px;color:var(--fg2)}
 .todo .ta{display:flex;gap:12px;align-items:center}
 .chip.r-experiencia{color:var(--c3)}.chip.r-resena{color:var(--c2)}.chip.r-cupon{color:var(--c1)}.chip.r-recompra{color:var(--redt)}
+.cots{list-style:none;margin:0;padding:0}.cots li{padding:14px 0;border-top:1px solid var(--line)}.cots li:first-child{border-top:0;padding-top:0}.cots .ct{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.cots p{margin:4px 0}.cots .acts{margin-top:8px}.cots .acts small{margin-left:auto}
 .rules{list-style:none;margin:0;padding:0;display:grid;gap:12px;font-size:14px;color:var(--fg2)}
 .rules b{display:block;color:var(--fg);font-weight:600}
 .rules .occ2{border-top:1px solid var(--line);padding-top:12px}

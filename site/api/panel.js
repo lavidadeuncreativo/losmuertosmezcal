@@ -261,6 +261,21 @@ const A = {
     return json(res, 200, { ok: true, order: view(r.data[0]) });
   },
 
+  /* cotizaciones de kits y cerámica (llegan del formulario de la página) */
+  async cotizaciones(body, req, res) {
+    const since = new Date(Date.now() - 180 * 864e5).toISOString();
+    const r = await sb(`cotizaciones?select=id,created_at,tipo,qty,color,mode,occasion,event_date,name,company,phone,email,message,status&created_at=gte.${since}&order=created_at.desc&limit=500`, { prefer: '' });
+    if (!r.ok) return json(res, 502, { error: 'No se pudieron leer las cotizaciones.' });
+    return json(res, 200, { ok: true, cotizaciones: r.data || [] });
+  },
+  async cotizacion_estado(body, req, res) {
+    const id = Math.trunc(Number(body.id)), st = ['nueva', 'cotizada', 'ganada', 'perdida'].includes(body.status) ? body.status : '';
+    if (!id || !st) return json(res, 400, { error: 'Datos no válidos.' });
+    const r = await sb(`cotizaciones?id=eq.${id}`, { method: 'PATCH', prefer: 'return=representation', body: { status: st } });
+    if (!r.ok || !Array.isArray(r.data) || !r.data[0]) return json(res, 404, { error: 'No encontré esa cotización.' });
+    return json(res, 200, { ok: true, cotizacion: r.data[0] });
+  },
+
   /* reporte semanal a pedido (botón en Inicio): siempre se manda */
   async reporte(body, req, res) {
     if (!process.env.RESEND_API_KEY) return json(res, 503, { error: 'Falta la clave de Resend.' });

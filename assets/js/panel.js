@@ -78,7 +78,8 @@
     }).catch(function () {});
   }
   function loadAll() {
-    return Promise.all([api('list'), api('resumen'), api('resenas'), api('clientes')]).then(function (r) {
+    return Promise.all([api('list'), api('resumen'), api('resenas'), api('clientes'), api('cotizaciones')]).then(function (r) {
+      if (r[4] && r[4].ok) S.cot = (r[4].cotizaciones || []).map(function (c) { c.status = c.status || 'nueva'; return c; });
       if (r[0].ok) S.orders = r[0].orders || [];
       if (r[1].ok) { S.sum = r[1]; S.skus = r[1].skus || S.skus; }
       if (r[2].ok) S.res = r[2].resenas || [];
@@ -419,7 +420,7 @@
     if (!S.loaded || !S.sum) { el.innerHTML = '<div class="sk" style="height:150px;max-width:780px;margin-bottom:28px"></div><div class="dash">' + [8, 4, 4, 4, 4].map(function (s) { return '<div class="sk s' + s + '" style="height:260px"></div>'; }).join('') + '</div>'; return; }
     var C = custs(), r = range(S.period), rb = range(S.period, true), now = inR(C.ev, r[0], r[1]), bef = inR(C.ev, rb[0], rb[1]);
     var mesE = inR(C.ev, range('mes')[0], range('mes')[1]), nuevos = S.orders.filter(function (o) { return o.status === 'nuevo'; }), prep = S.orders.filter(function (o) { return o.status === 'preparando'; }), env = S.orders.filter(function (o) { return o.status === 'enviado'; });
-    var revs = S.res.filter(function (x) { return x.status === 'pendiente'; }), stock = S.sum.stock || {}, low = Object.keys(S.skus).filter(function (k) { return S.sum.inventario && (stock[k] || 0) <= LOW; });
+    var cotN = (S.cot || []).filter(function (x) { return x.status === 'nueva'; }).length, revs = S.res.filter(function (x) { return x.status === 'pendiente'; }), stock = S.sum.stock || {}, low = Object.keys(S.skus).filter(function (k) { return S.sum.inventario && (stock[k] || 0) <= LOW; });
     var d = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }); d = d.charAt(0).toUpperCase() + d.slice(1);
     var hour = new Date().getHours(), hi = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches', mesT = tSum(mesE);
     var line = 'Este mes llevas <span class="v" data-n="' + mesT + '" data-f="m">' + money(mesT) + '</span> vendidos' +
@@ -457,6 +458,7 @@
     var q = [];
     if (nuevos.length) q.push(['hot', nuevos.length, plural(nuevos.length, 'Pedido por confirmar', 'Pedidos por confirmar'), 'Mándales el WhatsApp de confirmación.', 'pedidos', 'atender']);
     if (prep.length) q.push(['', prep.length, 'Por enviar', 'Captura la guía y la foto del paquete.', 'pedidos', 'atender']);
+    if (cotN) q.push(['hot', cotN, plural(cotN, 'Cotización sin contestar', 'Cotizaciones sin contestar'), 'Contéstalas por WhatsApp el mismo día.', 'clientes', '']);
     if (C.todo.length) q.push(['', C.todo.length, plural(C.todo.length, 'Cliente para escribirle', 'Clientes para escribirles'), 'Reseñas, cupones y cómo les llegó.', 'clientes', '']);
     if (revs.length) q.push(['', revs.length, plural(revs.length, 'Reseña por revisar', 'Reseñas por revisar'), 'Publícalas para que salgan en la página.', 'res', '']);
     if (low.length) q.push(['hot', low.length, plural(low.length, 'Producto con pocas botellas', 'Productos con pocas botellas'), low.map(function (k) { return SHORT[k] + ' (' + (stock[k] || 0) + ')'; }).join(', '), 'inv', '']);
@@ -542,6 +544,7 @@
           '<li><b>2 a 8 días después de entregar</b>Pregúntale cómo llegó.</li><li><b>1 a 4 semanas después</b>Pídele su reseña con liga directa.</li><li><b>Cupón sin usar</b>Recuérdale su descuento, una vez al mes como máximo.</li><li><b>2 a 8 meses sin comprar</b>Vuelve a escribirle.</li>' +
           (occ ? '<li class="occ2"><b>' + esc(occ.name) + ' en ' + occ.days + plural(occ.days, ' día', ' días') + '</b>' + done + ' de ' + list.filter(function (c) { return waPhone(c.phone); }).length + ' clientes con WhatsApp ya tienen su mensaje. <button type="button" class="lnk" data-camp>Preparar</button></li>' : '') + '</ul></section>' +
       '</div>' +
+      cotList() +
       '<div class="bar"><div class="chips" role="group" aria-label="Filtrar clientes">' + SEG.map(function (t) { var n = t[0] === 'hoy' ? list.filter(function (c) { return c.todo.length; }).length : t[0] === 'todos' ? list.length : list.filter(function (c) { return c.tags.some(function (g) { return g[0] === t[0]; }); }).length; return '<button type="button" data-seg="' + t[0] + '" aria-pressed="' + (S.seg === t[0]) + '">' + t[1] + '<span>' + n + '</span></button>'; }).join('') + '</div><input type="search" id="cq" value="' + esc(S.cq) + '" placeholder="Buscar nombre, teléfono o correo" aria-label="Buscar clientes"></div>' +
       '<div class="list">' + (rows.length ? rows.map(function (c) {
         return '<button type="button" class="crow" data-ck="' + esc(c.key) + '"><span class="av">' + esc(initials(c.name)) + '</span><span class="r-who"><b>' + esc(c.name || 'Sin nombre') + '</b><small>' + esc(c.phone || c.email || 'Sin contacto') + '</small></span>' +
@@ -549,6 +552,19 @@
       }).join('') : '<p class="empty">' + (S.cq ? 'Nadie coincide con tu búsqueda.' : S.seg === 'hoy' ? 'Nadie para hoy.' : 'Nadie en este grupo todavía.') + '</p>') + '</div>';
     $$('[data-n]', el).forEach(countUp);
     var cq = $('#cq'); cq.addEventListener('input', function () { S.cq = this.value; var pos = this.selectionStart; rClientes(); var n = $('#cq'); n.focus(); n.setSelectionRange(pos, pos); });
+  }
+  var CST = { nueva: 'Sin contestar', cotizada: 'Cotizada', ganada: 'Ganada', perdida: 'Perdida' };
+  function cotList() {
+    var L = S.cot || []; if (!L.length) return '';
+    var open = L.filter(function (x) { return x.status === 'nueva' || x.status === 'cotizada'; }), show = open.length ? open : L.slice(0, 3);
+    return '<section class="panel" style="margin-bottom:16px"><div class="ph"><h3>Cotizaciones</h3><p class="small dim">Kits y cerámica para eventos. ' + L.length + ' en los últimos 6 meses.</p></div><ul class="cots">' + show.map(function (c) {
+      var msg = 'Hola ' + firstName(c.name) + ', soy ' + firma() + ' de Los Muertos Mezcal. Recibimos tu solicitud de ' + (c.tipo === 'kit' ? 'kits de regalo' : 'botellas de cerámica') + (c.qty ? ' (' + c.qty + ')' : '') + '. ';
+      var ph = waPhone(c.phone);
+      return '<li><div class="ct"><b>' + esc(c.name) + (c.company ? ' · ' + esc(c.company) : '') + '</b><span class="chip s-' + (c.status === 'nueva' ? 'nuevo' : c.status === 'ganada' ? 'entregado' : c.status === 'cotizada' ? 'enviado' : 'cancelado') + '">' + CST[c.status] + '</span></div>' +
+        '<p class="small">' + esc([c.tipo === 'kit' ? 'Kits de regalo' : 'Cerámica', c.qty ? c.qty + ' piezas' : '', c.occasion, c.event_date ? 'para el ' + when(c.event_date) : ''].filter(Boolean).join(' · ')) + '</p>' + (c.message ? '<p class="small dim">“' + esc(c.message) + '”</p>' : '') +
+        '<div class="acts">' + (ph ? '<a class="btn wa sm" target="_blank" rel="noopener" href="https://wa.me/' + ph + '?text=' + encodeURIComponent(msg) + '">Contestar por WhatsApp</a>' : '') + (c.email ? '<a class="btn sec sm" href="mailto:' + esc(c.email) + '">Correo</a>' : '') +
+        ['cotizada', 'ganada', 'perdida'].filter(function (x) { return x !== c.status; }).map(function (x) { return '<button type="button" class="lnk" data-cst="' + x + '" data-cid="' + c.id + '">' + CST[x] + '</button>'; }).join('') + '<small class="dim">' + esc(ago(c.created_at)) + '</small></div></li>';
+    }).join('') + '</ul></section>';
   }
   var initials = function (n) { var p = String(n || '?').trim().split(/\s+/); return ((p[0] || '?').charAt(0) + (p[1] ? p[1].charAt(0) : '')).toUpperCase(); };
   var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
@@ -563,6 +579,7 @@
         S.crm.toques.unshift(j.toque); S.C = null; counts(); rClientes(); toast('Listo, te lo vuelvo a sugerir más adelante.');
       }).catch(function () { b.disabled = false; });
     }
+    if ((b = e.target.closest('[data-cst]'))) { b.disabled = true; return api('cotizacion_estado', { id: Number(b.dataset.cid), status: b.dataset.cst }).then(function (j) { if (!j.ok) { b.disabled = false; return toast(j.error, true); } S.cot = S.cot.map(function (x) { return x.id === j.cotizacion.id ? j.cotizacion : x; }); rClientes(); toast('Cotización marcada como ' + CST[j.cotizacion.status].toLowerCase() + '.'); }).catch(function () { b.disabled = false; }); }
     if (e.target.closest('[data-camp]')) return openCamp();
     if ((b = e.target.closest('[data-csv]'))) return csv(b.dataset.csv);
     if ((b = e.target.closest('[data-ck]'))) return openCust(b.dataset.ck);
