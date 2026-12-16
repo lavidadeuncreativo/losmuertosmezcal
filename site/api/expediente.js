@@ -1,4 +1,5 @@
 const { json, readBody, supa, clean, guard } = require('./_lib');
+const correo = require('./_correo');
 module.exports = async (req, res) => {
   const b = await guard(req, res, { max: 4, name: 'expediente' });
   if (!b) return;
@@ -11,5 +12,6 @@ module.exports = async (req, res) => {
   const r = await supa('expedientes', row);
   if (r.missing) return json(res, 503, { error: 'El archivo todavía no está conectado. Vuelve muy pronto.' });
   if (!r.ok) return json(res, 500, { error: 'No pudimos guardar tu historia. Intenta de nuevo.' });
+  await Promise.all([correo.toAdmins(correo.expedienteAdmin(row), 'exp-admin-' + row.folio), correo.send({ to: row.email, ...correo.expedienteCliente(row), key: 'exp-' + row.folio })].map((x) => Promise.resolve(x).catch(() => null)));
   return json(res, 200, { folio: row.folio });
 };

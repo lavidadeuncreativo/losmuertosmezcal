@@ -294,12 +294,10 @@ def reviews():
     dist = {k: sum(1 for r in REVIEWS if r['stars'] == k) for k in range(5, 0, -1)}
     bars = ''.join(f'<li><span>{k}★</span><i><b style="width:{dist[k] / n * 100:.0f}%"></b></i><span>{dist[k]}</span></li>' for k in dist)
     cards = ''.join(review_card(r) for r in REVIEWS)
-    tiles = ''.join(f'<figure class="ut{" vid" if t == "video" else ""}">{svg.video(nm) if t == "video" else svg.photo(nm, alt, thumb=True)}</figure>' for t, nm, alt in UGC)
     return f'''<section class="blk rev" id="resenas" aria-labelledby="h-rev"><div class="wrap"><div class="head c"><h2 id="h-rev" class="h2 rv">Lo que dicen <em>los que ya brindaron.</em></h2><p class="intro rv">Reseñas reales de quienes nos han comprado.</p></div>
 <div class="rgrid2"><aside class="score"><p class="big">{v:.1f}</p>{svg.stars(v, 'stars lg')}<p class="dim small">{n} reseñas</p><ul class="dist">{bars}</ul><button class="btn pri" type="button" data-rev-open style="width:100%">Deja tu reseña</button></aside>
 <div class="rloop-w"><div class="rcards loop" data-ugc>{cards}</div></div></div></div>
-<div class="ugc-h wrap"><h3 class="h3">Así se brinda <em>con Los Muertos.</em></h3><p class="dim">Fotos y videos de nuestra gente.</p></div>
-<div class="ugc" data-ugc>{tiles}</div>{review_form()}</section>'''
+{review_form()}</section>'''
 
 def ofrenda():
     slides = [

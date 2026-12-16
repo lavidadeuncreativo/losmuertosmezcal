@@ -93,3 +93,6 @@ Sitio estático + funciones de servidor en Vercel. Sin frameworks: se publica ta
 - `site/api/_correo.js`: confirmación al cliente al pagar (productos, liga de seguimiento y cupón), aviso "ya va en camino" al marcar Enviado (una sola vez, con guía), y aviso de pedido nuevo a `ADMIN_EMAIL`.
 - Variables en `wrangler.toml`: `MAIL_FROM`, `MAIL_REPLY_TO`, `ADMIN_EMAIL` (varios separados por coma). Secret en Cloudflare: `RESEND_API_KEY`. Sin la clave no se manda nada y todo sigue funcionando.
 - Dominio en Resend: losmuertosmezcal.mx con registros en el subdominio de envío; el correo Titan (MX y SPF del dominio raíz) no se toca.
+- Formularios: suscripción (bienvenida solo la primera vez), cotizaciones (aviso a ADMIN_EMAIL con botón de WhatsApp + acuse al cliente), Expedientes (aviso + folio al autor) y reseñas nuevas (aviso para revisarlas en el panel).
+- Panel: botones para mandar o reenviar correos desde la ficha del pedido, con doble confirmación si ya se mandó. Ventas muestra pedidos de la página y ventas manuales juntos. En celular la ficha se cierra con el gesto de atrás.
+- Inicio: se quitó el banner "Que no falte en la ofrenda"; la tira "Así se brinda" vive en el cierre, junto a "Para todo mal, mezcal".

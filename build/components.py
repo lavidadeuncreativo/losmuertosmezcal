@@ -61,9 +61,12 @@ def footer():
     import sections as _S
     S_SOC = _S.socials('fs')
     ev = ''.join(f'<a class="ul" href="{u}" target="_blank" rel="noopener">{t} ↗</a>' if u else f'<a class="ul" data-cfg-link="{k}" href="#" target="_blank" rel="noopener" hidden>{t} ↗</a>' for t, u, k in EVYM['links'])
-    return f'''<section class="close" aria-labelledby="cierre"><div class="wrap narrow"><p class="kick">Como dicen en Oaxaca</p><h2 id="cierre" class="sign">Para todo mal, mezcal. <em>Para todo bien, también.</em></h2>
-<p class="sub">Te avisamos cuando haya lote nuevo o edición de cerámica.</p>
-<form class="nl" data-nl><input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><label class="sr" for="nl">Tu correo</label><input id="nl" type="email" name="email" required placeholder="tu@correo.com" autocomplete="email"><button class="btn pri" type="submit">Suscribirme</button></form><p class="msg" data-out hidden style="max-width:520px;margin:12px auto 0"></p></div></section>
+    from data import UGC
+    tiles = ''.join(f'<figure class="ut{" vid" if t == "video" else ""}">{svg.video(nm) if t == "video" else svg.photo(nm, alt, thumb=True)}</figure>' for t, nm, alt in UGC)
+    return f'''<section class="close close2" aria-labelledby="cierre"><div class="cl-t"><p class="kick">Como dicen en Oaxaca</p><h2 id="cierre" class="sign">Para todo mal, mezcal. <em>Para todo bien, también.</em></h2>
+<p class="sub">Así se brinda con Los Muertos: fotos y videos de nuestra gente. Déjanos tu correo y te avisamos cuando haya lote nuevo o edición de cerámica.</p>
+<form class="nl" data-nl><input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><label class="sr" for="nl">Tu correo</label><input id="nl" type="email" name="email" required placeholder="tu@correo.com" autocomplete="email"><button class="btn pri" type="submit">Suscribirme</button></form><p class="msg" data-out hidden style="max-width:520px;margin:12px 0 0"></p></div>
+<div class="cl-c" aria-label="Así se brinda con Los Muertos"><div class="ugc" data-ugc>{tiles}</div></div></section>
 <footer class="foot f2"><div class="wrap f2-top">
 <a class="f2-cta" href="/#tienda"><span class="kick">¿Ya sabes por quién vas a brindar?</span><span class="f2-big">Pide tu botella<i aria-hidden="true">→</i></span></a>
 <div class="f2-cols">

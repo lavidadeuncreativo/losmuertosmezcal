@@ -38,7 +38,7 @@
   var VIEWS = ['inicio', 'pedidos', 'clientes', 'ventas', 'inv', 'res'];
   var TITLE = { inicio: 'Inicio', pedidos: 'Pedidos', clientes: 'Clientes', ventas: 'Ventas', inv: 'Bodega', res: 'Reseñas' };
 
-  var S = { view: 'inicio', orders: [], sum: null, res: [], crm: null, ventas: null, inv: null, skus: {}, meta: null, tab: 'atender', q: '', cq: '', seg: 'hoy', cur: null, cc: null, period: 'mes', chart: 'dia', resTab: 'pendiente', sheet: null, busy: false, loaded: false, C: null, comp: null };
+  var S = { view: 'inicio', orders: [], sum: null, res: [], crm: null, ventas: null, inv: null, skus: {}, meta: null, tab: 'atender', q: '', cq: '', seg: 'hoy', cur: null, cc: null, period: 'mes', chart: 'dia', resTab: 'pendiente', vtab: 'todas', sheet: null, busy: false, loaded: false, C: null, comp: null };
 
   function api(action, data) {
     return fetch('/api/panel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(Object.assign({ action: action }, data || {})) })
@@ -641,17 +641,21 @@
 
   /* ---------- ficha lateral ---------- */
   function openSheet(kind, title, html) {
+    if (!S.sheet) { try { history.pushState({ lmSheet: 1 }, ''); } catch (e) {} }
     S.sheet = kind; $('#sh-title').textContent = title; $('#sh-body').innerHTML = html; $('#sh-body').scrollTop = 0;
     $('#sheet').classList.add('on'); $('#sheet').setAttribute('aria-hidden', 'false'); $('#scrim').classList.add('on'); document.body.classList.add('sheet-on');
     setTimeout(function () { var f = $('#sh-body [autofocus]'); if (f) f.focus(); }, 350);
   }
-  function closeSheet() {
+  function closeSheet(fromPop) {
+    if (!S.sheet) return;
+    if (fromPop !== true && history.state && history.state.lmSheet) { try { history.back(); } catch (e) {} return; }
     $('#sheet').classList.remove('on'); $('#sheet').setAttribute('aria-hidden', 'true'); $('#scrim').classList.remove('on'); document.body.classList.remove('sheet-on');
-    if (S.sheet === 'order') { S.cur = null; try { history.replaceState(null, '', '/panel?v=' + S.view); } catch (e) {} }
+    if (S.sheet === 'order') { S.cur = null; try { history.replaceState(history.state, '', S.view === 'inicio' ? '/panel' : '/panel?v=' + S.view); } catch (e) {} }
     var was = S.sheet; S.sheet = null; S.comp = null;
     if ((was === 'cust' || was === 'camp') && (S.view === 'clientes' || S.view === 'inicio')) render();
   }
   $('#sh-x').addEventListener('click', closeSheet); $('#scrim').addEventListener('click', closeSheet);
+  addEventListener('popstate', function () { if (S.sheet) closeSheet(true); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (!$('#pal').hidden) return closePal(); if (S.sheet) closeSheet(); } });
   /* en celular, la ficha se cierra jalándola hacia abajo */
   (function () {
@@ -663,7 +667,7 @@
 
   function openOrder(ref) {
     openSheet('order', ref, skel(5));
-    try { history.replaceState(null, '', '/panel?p=' + encodeURIComponent(ref)); } catch (e) {}
+    try { history.replaceState(history.state, '', '/panel?p=' + encodeURIComponent(ref)); } catch (e) {}
     api('get', { ref: ref }).then(function (j) { if (!j.ok) { $('#sh-body').innerHTML = '<p class="empty">' + esc(j.error) + '</p>'; return; } S.cur = j.order; S.tpl = suggest(j.order); oSheet(); }).catch(function () {});
   }
   function updOrder(o) {
@@ -748,6 +752,8 @@
       S.noGuia = false; S.busy = true; b.classList.add('cur');
       api('status', { ref: o.reference, status: st }).then(function (j) { S.busy = false; if (!j.ok) { oSheet(); return toast(j.error, true); } S.tpl = suggest(j.order); updOrder(j.order); toast('Pedido en ' + LABEL[st] + '.' + (j.mailed ? ' Le llegó el correo con su guía.' : st !== 'preparando' ? ' Ya puedes mandarle el mensaje.' : '')); refreshSum(); }).catch(function () { S.busy = false; });
     } else if ((b = e.target.closest('[data-mail]'))) {
+      var sent = (o.history || []).filter(function (h) { return h.mail === b.dataset.mail; }).pop();
+      if (sent && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Ya se mandó ' + (ago(sent.at) === 'ahora' ? 'hace un momento' : ago(sent.at)) + '. Toca otra vez para mandarlo de nuevo'; b.classList.add('warn'); return; }
       b.disabled = true; b.classList.add('loading');
       api('correo', { ref: o.reference, kind: b.dataset.mail }).then(function (j) { b.disabled = false; b.classList.remove('loading'); if (!j.ok) return toast(j.error, true); updOrder(j.order); toast('Correo mandado a ' + j.to + '.'); }).catch(function () { b.disabled = false; b.classList.remove('loading'); });
     } else if ((b = e.target.closest('[data-delph]'))) {
@@ -801,20 +807,28 @@
   /* ================= Ventas manuales ================= */
   var opts = function (sel) { return Object.keys(S.skus).map(function (k) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(S.skus[k].name) + '</option>'; }).join(''); };
   function loadVentas() { if (!S.ventas) rVentas(); api('ventas').then(function (j) { if (!j.ok) { $('#v-ventas').innerHTML = '<p class="empty">' + esc(j.error) + '</p>'; return; } S.skus = j.skus; S.ventas = j.ventas; if (S.view === 'ventas') rVentas(); }).catch(function () {}); }
+  /* Ventas: todo lo que se vende. Pedidos pagados de la página + ventas manuales (conocidos, eventos, sin marbete) */
+  var VT = [['todas', 'Todas'], ['web', 'Página'], ['man', 'Manuales']];
   function rVentas() {
     var el = $('#v-ventas'), m = today().slice(0, 7), list = S.ventas;
-    var head = '<div class="head"><div><h1>Ventas</h1><p>Conocidos, eventos y Espadín sin marbete. Nunca salen en la página.</p></div><div class="acts"><button type="button" class="btn sec" data-csv="ventas">Descargar</button><button type="button" class="btn red" data-newsale>Registrar venta</button></div></div>';
-    if (!list) { el.innerHTML = head + '<div class="list">' + skel(3) + '</div>'; return; }
-    var act = list.filter(function (v) { return !v.anulada; }), mes = act.filter(function (v) { return String(v.fecha).slice(0, 7) === m; }), tot = mes.reduce(function (a, v) { return a + Number(v.total); }, 0);
-    var bk = bucketize(new Date(new Date().getFullYear(), new Date().getMonth() - 5, 1), Date.now() + DAY, 'mes').map(function (k) { var ks = key(k.a).slice(0, 7); k.v = act.filter(function (v) { return String(v.fecha).slice(0, 7) === ks; }).reduce(function (a, v) { return a + Number(v.total); }, 0); k.label = k.a.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' }); k.short = k.a.toLocaleDateString('es-MX', { month: 'short' }); return k; });
+    var head = '<div class="head"><div><h1>Ventas</h1><p>Todo lo que se vende: pedidos pagados en la página y ventas manuales.</p></div><div class="acts"><button type="button" class="btn sec" data-csv="ventas">Descargar manuales</button><button type="button" class="btn red" data-newsale>Registrar venta manual</button></div></div>';
+    if (!list || !S.sum) { el.innerHTML = head + '<div class="list">' + skel(3) + '</div>'; return; }
+    var web = S.sum.orders.filter(function (o) { return PAID.indexOf(o.status) > -1 && o.paid_at; }).map(function (o) { return { k: 'web', at: dt(o.paid_at), total: Number(o.total || 0), what: itemsText(o.items), who: niceName(o.customer_name), sub: o.estado ? niceName(o.estado) : '', how: 'Página · tarjeta', ref: o.reference, o: o }; });
+    var man = list.map(function (v) { return { k: 'man', at: dt(v.fecha), total: Number(v.total || 0), what: v.qty + ' × ' + (S.skus[v.sku] ? S.skus[v.sku].name : v.sku), sub2: money(v.precio) + ' cada una', who: v.cliente || '', sub: [v.telefono, v.nota].filter(Boolean).join(' · '), how: 'Manual · ' + (PAGO[v.pago] || v.pago), v: v, off: v.anulada }; });
+    var all = web.concat(man).sort(function (a, b) { return b.at - a.at; });
+    var live = all.filter(function (x) { return !x.off; }), mes = live.filter(function (x) { return key(x.at).slice(0, 7) === m; });
+    var mW = tSum(mes.filter(function (x) { return x.k === 'web'; })), mM = tSum(mes.filter(function (x) { return x.k === 'man'; }));
+    var bk = bucketize(new Date(new Date().getFullYear(), new Date().getMonth() - 5, 1), Date.now() + DAY, 'mes').map(function (k) { var ks = key(k.a).slice(0, 7), mm = live.filter(function (x) { return key(x.at).slice(0, 7) === ks; }); k.w = tSum(mm.filter(function (x) { return x.k === 'web'; })); k.m = tSum(mm.filter(function (x) { return x.k === 'man'; })); k.label = k.a.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' }); k.short = k.a.toLocaleDateString('es-MX', { month: 'short' }); return k; });
+    var rows = all.filter(function (x) { return S.vtab === 'todas' || x.k === S.vtab; });
     el.innerHTML = head +
-      '<div class="dash"><section class="panel s4"><p class="sl dim small" style="margin:0">Este mes</p><p class="big" data-n="' + tot + '" data-f="m">' + money(tot) + '</p><p class="small dim" style="margin:0">' + mes.length + plural(mes.length, ' venta', ' ventas') + ', ' + mes.reduce(function (a, v) { return a + Number(v.qty); }, 0) + ' botellas.</p></section>' +
-      '<section class="panel s8"><div class="ph"><h3>Últimos 6 meses</h3></div>' + columns(bk, [['Ventas manuales', 'var(--c4)', function (k) { return k.v; }]], { money: true, h: 160, label: 'Ventas manuales por mes' }) + '</section></div>' +
-      '<div class="list tbl">' + (list.length ? '<div class="th"><span>Fecha</span><span>Producto</span><span>Cliente</span><span>Pago</span><span class="r">Total</span><span></span></div>' + list.map(function (v) {
-        return '<div class="tr' + (v.anulada ? ' off' : '') + '"><span>' + esc(when(v.fecha)) + '</span><span>' + esc(v.qty + ' × ' + (S.skus[v.sku] ? S.skus[v.sku].name : v.sku)) + '<small>' + esc(money(v.precio)) + ' cada una</small></span>' +
-          '<span>' + esc(v.cliente || '') + (v.telefono ? '<small>' + esc(v.telefono) + '</small>' : '') + (v.nota ? '<small>' + esc(v.nota) + '</small>' : '') + '</span><span>' + esc(PAGO[v.pago] || v.pago) + '</span>' +
-          '<span class="r"><b>' + esc(money(v.total)) + '</b></span><span class="r">' + (v.anulada ? '<small>Anulada</small>' : '<button type="button" class="lnk" data-anular="' + v.id + '">Anular</button>') + '</span></div>';
-      }).join('') : '<p class="empty">Todavía no hay ventas manuales. Registra la primera con el botón de arriba.</p>') + '</div>';
+      '<div class="dash"><section class="panel s4"><p class="dim small" style="margin:0">Este mes</p><p class="big" data-n="' + (mW + mM) + '" data-f="m">' + money(mW + mM) + '</p><ul class="segl" style="margin-top:12px"><li><i style="background:var(--c3)"></i><span>Página</span><b>' + money(mW) + '</b><small></small></li><li><i style="background:var(--c4)"></i><span>Manuales</span><b>' + money(mM) + '</b><small></small></li></ul><p class="small dim" style="margin:12px 0 0">' + mes.length + plural(mes.length, ' venta', ' ventas') + ' en el mes.</p></section>' +
+      '<section class="panel s8"><div class="ph"><h3>Últimos 6 meses</h3></div>' + columns(bk, [['Página', 'var(--c3)', function (k) { return k.w; }], ['Manuales', 'var(--c4)', function (k) { return k.m; }]], { money: true, h: 170, label: 'Ventas por mes' }) + '</section></div>' +
+      '<div class="bar"><div class="chips" role="group" aria-label="Filtrar ventas">' + VT.map(function (t) { return '<button type="button" data-vt="' + t[0] + '" aria-pressed="' + (S.vtab === t[0]) + '">' + t[1] + '<span>' + all.filter(function (x) { return !x.off && (t[0] === 'todas' || x.k === t[0]); }).length + '</span></button>'; }).join('') + '</div></div>' +
+      '<div class="list tbl">' + (rows.length ? '<div class="th"><span>Fecha</span><span>Producto</span><span>Cliente</span><span>Canal</span><span class="r">Total</span><span></span></div>' + rows.map(function (x) {
+        return '<div class="tr' + (x.off ? ' off' : '') + '"><span>' + esc(when(x.at)) + '</span><span>' + esc(x.what) + (x.sub2 ? '<small>' + esc(x.sub2) + '</small>' : '') + '</span>' +
+          '<span>' + esc(x.who) + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</span><span><i class="ch ' + x.k + '"></i>' + esc(x.how) + '</span>' +
+          '<span class="r"><b>' + esc(money(x.total)) + '</b></span><span class="r">' + (x.k === 'web' ? '<button type="button" class="lnk" data-ref="' + esc(x.ref) + '">Ver pedido</button>' : x.off ? '<small>Anulada</small>' : '<button type="button" class="lnk" data-anular="' + x.v.id + '">Anular</button>') + '</span></div>';
+      }).join('') : '<p class="empty">' + (S.vtab === 'man' ? 'Todavía no hay ventas manuales. Registra la primera con el botón de arriba.' : 'Todavía no hay ventas.') + '</p>') + '</div>';
     $$('[data-n]', el).forEach(countUp);
   }
   function openSale() {
@@ -834,6 +848,8 @@
   $('#v-ventas').addEventListener('click', function (e) {
     if (e.target.closest('[data-newsale]')) return openSale();
     var c = e.target.closest('[data-csv]'); if (c) return csv(c.dataset.csv);
+    var t = e.target.closest('[data-vt]'); if (t) { S.vtab = t.dataset.vt; return rVentas(); }
+    var r = e.target.closest('[data-ref]'); if (r) return openOrder(r.dataset.ref);
     var b = e.target.closest('[data-anular]'); if (!b) return;
     if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '¿Seguro? Toca otra vez'; return; }
     api('anular_venta', { id: Number(b.dataset.anular) }).then(function (j) { if (!j.ok) return toast(j.error, true); toast('Venta anulada. Las botellas regresaron al inventario.'); loadVentas(); refreshSum(); }).catch(function () {});

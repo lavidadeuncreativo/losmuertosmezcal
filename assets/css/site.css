@@ -1392,3 +1392,19 @@ body.cart-open .asst{opacity:0;visibility:hidden;pointer-events:none;transition:
   .tnd-tabs button{flex:0 0 42%;scroll-snap-align:start}
 }
 @media (prefers-reduced-motion:reduce){.tnd-t,.tnd-bg,.tnd-bg .sh{transition:none}.tnd-tabs button.run b{animation:none;transform:scaleX(1)}}
+
+/* Cierre (v27b): "Para todo mal, mezcal" a la izquierda y la tira "Así se brinda" a la derecha, hasta la orilla */
+.close2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(28px,4vw,64px);align-items:center;text-align:left;padding-left:max(24px,(100% - 1200px)/2);padding-right:0}
+.close2 .cl-t{max-width:520px}
+.close2 .sign em{display:block}
+.close2 .sub{margin:16px 0 0;max-width:420px}
+.close2 .nl{margin:24px 0 0}
+.close2 .cl-c{min-width:0;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 48px);mask-image:linear-gradient(to right,transparent 0,#000 48px)}
+.close2 .ugc{padding:16px 24px 16px 48px;scroll-padding-inline:48px}
+.close2 .ut{flex-basis:clamp(200px,19vw,270px)}.close2 .ut.vid{flex-basis:clamp(160px,14vw,210px)}
+@media (max-width:860px){
+  .close2{grid-template-columns:1fr;padding-right:24px;gap:22px}
+  .close2 .cl-c{margin-right:-24px;margin-left:-24px;-webkit-mask-image:none;mask-image:none}
+  .close2 .ugc{padding:8px 24px 8px 24px;scroll-padding-inline:24px}
+  .close2 .ut{flex-basis:62vw}.close2 .ut.vid{flex-basis:46vw}
+}

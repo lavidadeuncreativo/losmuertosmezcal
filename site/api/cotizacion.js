@@ -1,4 +1,5 @@
 const { json, readBody, supa, clean, guard } = require('./_lib');
+const correo = require('./_correo');
 /* Solicitud de cotización: paquetes de botellas de cerámica (eventos, empresas, bodas) o kits personalizados. */
 module.exports = async (req, res) => {
   const b = await guard(req, res, { max: 5, name: 'cotizacion' });
@@ -15,5 +16,7 @@ module.exports = async (req, res) => {
   const r = await supa('cotizaciones', row);
   if (r.missing) return json(res, 503, { error: 'Las cotizaciones todavía no están conectadas.' });
   if (!r.ok) return json(res, 500, { error: 'No pudimos guardar tu solicitud. Intenta de nuevo.' });
+  const stamp = Date.now();
+  await Promise.all([correo.toAdmins(correo.cotizacionAdmin(row), 'cot-admin-' + stamp), row.email ? correo.send({ to: row.email, ...correo.cotizacionCliente(row), key: 'cot-' + stamp }) : null].map((x) => Promise.resolve(x).catch(() => null)));
   return json(res, 200, { ok: true });
 };

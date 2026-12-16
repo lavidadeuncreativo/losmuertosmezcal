@@ -209,7 +209,9 @@ kbd{font:500 11.5px var(--mono);border:1px solid var(--line2);border-radius:6px;
 .tbl .th,.tbl .tr{display:grid;grid-template-columns:120px 1.5fr 1.2fr 120px 110px 110px;gap:14px;align-items:center;padding:14px 22px;border-bottom:1px solid var(--line)}
 .tbl .th{font-size:12.5px;color:var(--fg3);padding-top:12px;padding-bottom:12px}
 .tbl .tr:last-child{border-bottom:0}.tbl .tr small{display:block;color:var(--fg2);font-size:13px}.tbl .r{text-align:right}.tbl .tr.off{opacity:.45}
-.tbl b{font-variant-numeric:tabular-nums;font-weight:600}.minus{color:var(--redt)}.plus{color:var(--ok)}
+.tbl b{font-variant-numeric:tabular-nums;font-weight:600}
+.ch{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}.ch.web{background:var(--c3)}.ch.man{background:var(--c4)}
+.btn.warn{border-color:var(--warn);color:var(--warn)}.minus{color:var(--redt)}.plus{color:var(--ok)}
 
 /* clientes */
 .av{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--bg3);font-size:13px;font-weight:600;color:var(--fg2);letter-spacing:.02em}
@@ -331,7 +333,9 @@ kbd{font:500 11.5px var(--mono);border:1px solid var(--line2);border-radius:6px;
   .todo li{grid-template-columns:40px 1fr;row-gap:8px}.todo .chip{grid-column:2;justify-self:start}.todo .ta{grid-column:2}
   .tbl .th{display:none}.tbl .tr{grid-template-columns:1fr auto;row-gap:2px;padding:14px 16px}.tbl .tr>span:nth-child(1){grid-column:1/-1;color:var(--fg3);font-size:13px}.tbl .tr>span:empty{display:none}
   .shelf{grid-template-columns:1fr 1fr}.revs{grid-template-columns:1fr}.bar input[type=search]{flex:1 1 100%}
-  .sheet{top:auto;left:0;right:0;bottom:0;width:100%;height:93vh;border-radius:26px 26px 0 0;transform:translateY(102%)}
+  .sheet{top:calc(env(safe-area-inset-top) + 10px);top:max(calc(env(safe-area-inset-top) + 10px),6dvh);left:0;right:0;bottom:0;width:100%;height:auto;border-radius:26px 26px 0 0;transform:translateY(105%)}
+  .sh-t{position:sticky;top:0;z-index:2;background:var(--bg);border-radius:26px 26px 0 0}
+  #sh-body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   .grab{display:block;position:absolute;top:6px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:9px;background:var(--line2)}
   .sh-t{padding-top:16px}
   #sh-body{padding:4px 18px 60px}.sh-h h2{font-size:34px}.fgrid{grid-template-columns:1fr}.kv{grid-template-columns:1fr}.kv dt{margin-top:6px}

@@ -106,4 +106,46 @@ async function alEnviar(o, link) {
   const m = envioCliente(o, link); return send({ to: o.customer_email, ...m, key: 'envio-' + o.reference + '-' + (o.tracking_number || '') });
 }
 
-module.exports = { send, alPagar, alEnviar, pedidoCliente, envioCliente, pedidoAdmin };
+/* ---------- formularios de la página: suscripción, cotizaciones, Expedientes y reseñas ---------- */
+const kv = (rows) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #EAE5DC;margin:8px 0 18px">${rows.filter((r) => r[1]).map(([k, v]) => `<tr><td valign="top" style="padding:8px 12px 8px 0;font-size:14px;color:#6B675F;white-space:nowrap">${esc(k)}</td><td style="padding:8px 0;font-size:15px;color:#33312D">${esc(v).replace(/\n/g, '<br>')}</td></tr>`).join('')}</table>`;
+const kvTxt = (rows) => rows.filter((r) => r[1]).map(([k, v]) => `${k}: ${v}`).join('\n');
+const waTo = (ph, msg) => { const d = String(ph || '').replace(/\D/g, ''); const n = d.length === 10 ? '52' + d : d; return n.length >= 11 ? `https://wa.me/${n}?text=${encodeURIComponent(msg)}` : ''; };
+
+function bienvenida() {
+  const html = shell('Ya quedaste en la lista de Los Muertos.',
+    h1('Ya quedaste. Salud.') +
+    p('Te vamos a escribir poco y solo cuando valga la pena: lotes nuevos, ediciones de cerámica y fechas para brindar.') +
+    p('Y por si no lo sabías: cada compra en la página te deja un código de 10% para la siguiente.') + btn(SITE + '/#tienda', 'Ver las botellas') +
+    p('Si no quieres recibir más correos, responde a este con la palabra "baja" y te quitamos.', 'font-size:13px;color:#6B675F;margin:0'));
+  return { subject: 'Ya quedaste en la lista de Los Muertos', html, text: `Ya quedaste. Te escribimos solo cuando haya lote nuevo, ediciones de cerámica o fechas para brindar.\nCada compra te deja 10% para la siguiente.\n${SITE}\n\nSi no quieres más correos, responde "baja".` };
+}
+function cotizacionAdmin(r) {
+  const rows = [['Tipo', r.tipo === 'kit' ? 'Kits de regalo' : 'Cerámica para evento'], ['Cuántos', r.qty], ['Ocasión', r.occasion], ['Fecha', r.event_date], ['Color', r.color], ['Frente', r.mode], ['Nombre', r.name], ['Empresa', r.company], ['WhatsApp', r.phone], ['Correo', r.email], ['Mensaje', r.message]];
+  const wa = waTo(r.phone, `Hola ${first(r.name)}, soy de Los Muertos Mezcal. Recibimos tu solicitud de cotización${r.qty ? ' de ' + r.qty : ''}. `);
+  const html = shell(`${r.name} pidió cotización.`, `<p style="margin:0 0 6px;font-size:13px;font-weight:600;color:#C0180F">Cotización nueva</p>` + h1(`${esc(r.name)} quiere cotizar${r.qty ? ' ' + esc(r.qty) : ''}`) + kv(rows) + (wa ? btn(wa, 'Contestar por WhatsApp', '#1c7c43') : ''));
+  return { subject: `Cotización nueva · ${r.name}${r.qty ? ' · ' + r.qty : ''}`, html, text: kvTxt(rows) };
+}
+function cotizacionCliente(r) {
+  const html = shell('Recibimos tu solicitud de cotización.', h1(`${esc(first(r.name)) || 'Hola'}, ya tenemos tu solicitud.`) +
+    p(`Te mandamos la cotización por WhatsApp${r.phone ? ' al ' + esc(r.phone) : ''}, normalmente el mismo día hábil. Si necesitas algo urgente, ${`<a href="https://wa.me/${WA}" style="color:#C0180F">escríbenos aquí</a>`}.`) +
+    kv([['Pediste', r.tipo === 'kit' ? 'Kits de regalo' : 'Botellas de cerámica'], ['Cuántos', r.qty], ['Para cuándo', r.event_date]]));
+  return { subject: 'Recibimos tu solicitud de cotización', html, text: `Recibimos tu solicitud. Te mandamos la cotización por WhatsApp. ¿Urgente? https://wa.me/${WA}` };
+}
+function expedienteAdmin(r) {
+  const rows = [['Folio', r.folio], ['Nombre', r.nombre + (r.anonimo ? ' (quiere que sea anónima)' : '')], ['Ciudad', r.ciudad], ['Correo', r.email], ['WhatsApp', r.whatsapp], ['Cuándo pasó', r.cuando], ['Historia', r.historia]];
+  const html = shell(`Historia nueva de ${r.nombre}.`, `<p style="margin:0 0 6px;font-size:13px;font-weight:600;color:#C0180F">Expedientes</p>` + h1(`Historia nueva de ${esc(r.nombre)}`) + kv(rows));
+  return { subject: `Expediente nuevo ${r.folio} · ${r.ciudad}`, html, text: kvTxt(rows) };
+}
+function expedienteCliente(r) {
+  const html = shell(`Tu folio es ${r.folio}.`, h1('Tu historia ya está en el archivo.') + p(`Tu folio es <b style="font-family:'Courier New',monospace">${esc(r.folio)}</b>. La leemos con calma y, si sale elegida para Entre Vivos y Muertos, te escribimos.`) + p('Gracias por confiarnos algo así.', "font-family:Georgia,serif;font-style:italic;font-size:18px;margin:0"));
+  return { subject: `Recibimos tu historia · ${r.folio}`, html, text: `Recibimos tu historia. Tu folio es ${r.folio}. Si sale elegida, te escribimos.` };
+}
+function resenaAdmin(r) {
+  const PN = { blanca: 'Etiqueta Blanca', negra: 'Etiqueta Negra', ceramica: 'Cerámica' };
+  const html = shell(`${r.name} dejó ${r.stars} estrellas.`, `<p style="margin:0 0 6px;font-size:13px;font-weight:600;color:#C0180F">Reseña por revisar</p>` + h1(`${esc(r.name)} dejó ${'★'.repeat(r.stars)}`) +
+    kv([['Producto', PN[r.product] || r.product], ['Título', r.title], ['Reseña', r.body]]) + btn(SITE + '/panel?v=res', 'Revisar en el panel') + p('No sale en la página hasta que la publiques.', 'font-size:14px;color:#6B675F;margin:0'));
+  return { subject: `Reseña nueva por revisar · ${r.stars} estrellas`, html, text: `${r.name} (${r.stars}/5): ${r.body}\n${SITE}/panel?v=res` };
+}
+const toAdmins = async (m, key) => (admins().length ? send({ to: admins(), ...m, key }) : { ok: false, skipped: true });
+
+module.exports = { send, alPagar, alEnviar, pedidoCliente, envioCliente, pedidoAdmin, bienvenida, cotizacionAdmin, cotizacionCliente, expedienteAdmin, expedienteCliente, resenaAdmin, toAdmins };

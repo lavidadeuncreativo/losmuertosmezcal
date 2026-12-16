@@ -12,7 +12,7 @@ def home():
         {"@context": "https://schema.org", "@type": "Organization", "name": "Los Muertos Mezcal", "url": SITE, "logo": SITE + "/assets/img/favicon.svg", "slogan": "Por los que ya no están, y por los que un día no estaremos", "description": "Mezcal artesanal 100% oaxaqueño hecho en familia: Etiqueta Blanca (Cuishé), Etiqueta Negra (Espadín) y botella de cerámica pintada a mano con dedicatoria.", "address": {"@type": "PostalAddress", "addressRegion": "Oaxaca", "addressCountry": "MX"}},
         {"@context": "https://schema.org", "@type": "WebSite", "name": "Los Muertos Mezcal", "url": SITE, "inLanguage": "es-MX"},
         {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]}])
-    body = S.hero() + S.ceramic() + S.manifesto() + S.reviews() + S.tienda() + S.story() + S.proceso() + S.ofrenda() + S.faq() + S.blog_strip() + S.evym_band()
+    body = S.hero() + S.ceramic() + S.manifesto() + S.reviews() + S.tienda() + S.story() + S.proceso() + S.faq() + S.blog_strip() + S.evym_band()
     return shell('Los Muertos Mezcal · Etiqueta Blanca, Etiqueta Negra y cerámica personalizada', 'Mezcal de Oaxaca para los dos lados de la vida: Etiqueta Blanca por los que estamos, Etiqueta Negra por los que se adelantaron, y cerámica pintada a mano con tu mensaje.', body, '/', extra=schema)
 
 def product_schema(p, slug, pid=None):
