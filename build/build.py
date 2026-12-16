@@ -100,7 +100,7 @@ def bare(title, body, css_js):
     from components import V
     return f'''<!DOCTYPE html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{title}</title><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#F4F1EC">
-<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/css/panel.css?v={V}"></head><body>{body}<script src="/assets/js/{css_js}.js?v={V}" defer></script></body></html>'''
+<link rel="icon" href="/assets/img/favicon.svg?v={V}" type="image/svg+xml"><link rel="stylesheet" href="/assets/css/panel.css?v={V}"></head><body>{body}<script src="/assets/js/{css_js}.js?v={V}" defer></script></body></html>'''
 
 def panel_page():
     """Panel interno: la trastienda de Los Muertos. Barra de abajo estilo iOS, modos Muerte y Vida."""
