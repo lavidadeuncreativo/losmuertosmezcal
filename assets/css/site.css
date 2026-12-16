@@ -1337,3 +1337,58 @@ img[src*="/catrinas."]{object-position:50% 12%!important}
 /* v24: con el carrito abierto, el asistente no tapa el botón de pagar */
 body.cart-open .asst{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility 0s .2s}
 .ncode{margin:26px 0;padding:22px 24px;border-radius:var(--r);background:var(--bg2);box-shadow:0 0 0 1px var(--line)}.ncode .kick{margin:0 0 6px}.ncode-c{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 8px}.ncode-c span{font:600 30px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em}
+
+/* Tienda (v27): cada producto llena la sección con su foto; la info y los botones cambian con él */
+.tnd{position:relative;min-height:max(720px,100svh);display:flex;color:#fff;background:#0d0a07;overflow:hidden;isolation:isolate;scroll-margin-top:0}
+.tnd-anchor{position:absolute;top:0}
+.tnd-bgs{position:absolute;inset:0;z-index:-1}
+.tnd-bg{position:absolute;inset:0;opacity:0;transition:opacity 1.1s var(--o)}
+.tnd-bg.on{opacity:1}
+.tnd-bg .bl{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.15);opacity:.9}
+.tnd-bg .sh{position:absolute;top:0;right:0;height:100%;width:clamp(42%,calc(100svh * var(--ar)),64%);object-fit:cover;object-position:50% 50%;
+  -webkit-mask-image:linear-gradient(to right,transparent,#000 24%);mask-image:linear-gradient(to right,transparent,#000 24%);transform:scale(1.06);transition:transform 9s linear}
+.tnd-bg.on .sh{transform:scale(1)}
+.tnd-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(to right,rgba(10,7,4,.86) 0%,rgba(10,7,4,.62) 36%,rgba(10,7,4,.08) 62%,rgba(10,7,4,0) 80%),linear-gradient(to top,rgba(10,7,4,.7),rgba(10,7,4,0) 34%)}
+.tnd-in{position:relative;display:flex;flex-direction:column;min-height:inherit;padding-top:clamp(84px,9vw,128px);padding-bottom:clamp(26px,3.4vw,44px)}
+.tnd-head h2{font-weight:600;font-size:clamp(38px,4.6vw,72px);line-height:.95;letter-spacing:-.04em;margin:0 0 12px;max-width:12ch;text-wrap:balance}
+.tnd-head h2 em{font-family:var(--serif);font-weight:400;letter-spacing:-.01em;color:#F4B63C}
+.tnd-head p{margin:0;font-size:clamp(16px,1.3vw,19px);color:rgba(255,255,255,.78)}
+.tnd-ts{display:grid;margin-top:auto;padding-top:40px;max-width:560px}
+.tnd-t{grid-area:1/1;align-self:end;opacity:0;filter:blur(10px);translate:0 18px;visibility:hidden;transition:opacity .7s var(--o),filter .7s var(--o),translate .8s var(--o),visibility 0s .8s}
+.tnd-t.on{opacity:1;filter:none;translate:none;visibility:visible;transition-delay:.18s,.18s,.18s,0s}
+.tnd .kick{color:#F4B63C;margin-bottom:12px}
+.tnd-t h3{font-weight:600;font-size:clamp(40px,4.8vw,74px);line-height:.95;letter-spacing:-.04em;margin:0;text-wrap:balance}
+.tnd .rline{color:rgba(255,255,255,.75)}.tnd .rline b{color:#fff}
+.tnd .hook{font-size:clamp(17px,1.35vw,20px);line-height:1.45;color:rgba(255,255,255,.88);margin:14px 0 0;max-width:46ch}
+.tnd .chips span{background:rgba(255,255,255,.12);color:#fff;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.tnd .buyrow{justify-content:flex-start;gap:18px 22px;padding-top:26px}
+.tnd .price{font-size:19px}
+.tnd .bb{display:flex;gap:10px;flex-wrap:wrap}
+.tnd .btn.ghost{color:#fff;border-color:rgba(255,255,255,.42);opacity:1}
+.tnd .btn.pri{background:#fff;border-color:#fff;color:#141210}
+.kthumbs{display:flex;gap:8px;margin-top:16px}
+.kthumbs img{width:64px;height:80px;object-fit:cover;border-radius:12px;border:1px solid rgba(255,255,255,.25)}
+.tnd-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:clamp(30px,4vw,52px)}
+.tnd-tabs button{display:grid;gap:3px;text-align:left;color:#fff;background:none;border:0;padding:0 0 4px;cursor:pointer;opacity:.5;transition:opacity .35s}
+.tnd-tabs button:hover,.tnd-tabs button[aria-selected=true]{opacity:1}
+.tnd-tabs i{display:block;height:2px;margin-bottom:12px;background:rgba(255,255,255,.22);border-radius:2px;overflow:hidden}
+.tnd-tabs b{display:block;height:100%;background:#fff;transform:scaleX(0);transform-origin:left}
+.tnd-tabs button[aria-selected=true] b{transform:scaleX(1)}
+.tnd-tabs button.run b{animation:tndp var(--dur,8s) linear forwards}
+@keyframes tndp{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.tnd-tabs .n{font-weight:600;font-size:15px}.tnd-tabs .p{font-size:13.5px;color:rgba(255,255,255,.7)}
+.kdlg .kb-inc li{font-size:15px}
+@media (max-width:760px){
+  .tnd{min-height:max(640px,100svh)}
+  .tnd-bg .sh{width:100%;-webkit-mask-image:none;mask-image:none;object-position:var(--mp)}
+  .tnd-bg::after{background:linear-gradient(to bottom,rgba(10,7,4,.85) 0%,rgba(10,7,4,.55) 22%,rgba(10,7,4,0) 36%),linear-gradient(to top,rgba(10,7,4,.96) 0%,rgba(10,7,4,.8) 40%,rgba(10,7,4,0) 68%)}
+  .tnd-in{padding-top:76px;padding-bottom:22px}
+  .tnd-head h2{font-size:34px}.tnd-head p{font-size:15px}
+  .tnd-t h3{font-size:40px}.tnd .hook{font-size:16px;margin-top:10px}
+  .tnd .chips{display:none}.kthumbs{display:none}
+  .tnd .buyrow{padding-top:18px;gap:12px}.tnd .bb{width:100%}.tnd .bb .btn{flex:1 1 0;padding:0 14px}
+  .tnd-tabs{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;margin:24px calc(var(--gut,24px) * -1) 0;padding:0 var(--gut,24px);scroll-snap-type:x mandatory}
+  .tnd-tabs::-webkit-scrollbar{display:none}
+  .tnd-tabs button{flex:0 0 42%;scroll-snap-align:start}
+}
+@media (prefers-reduced-motion:reduce){.tnd-t,.tnd-bg,.tnd-bg .sh{transition:none}.tnd-tabs button.run b{animation:none;transform:scaleX(1)}}

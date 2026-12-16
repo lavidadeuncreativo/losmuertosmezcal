@@ -78,3 +78,13 @@ Sitio estático + funciones de servidor en Vercel. Sin frameworks: se publica ta
 - Tablero: vendido por periodo, ticket promedio, botellas por producto, alerta de pocas existencias (5 o menos), gráfica de 12 semanas y descargas CSV (pedidos, clientes, ventas).
 - Reseñas: las nuevas llegan como "por revisar"; al publicarlas aparecen solas en la página (/api/resenas) y recalculan la calificación.
 - Base de datos: correr el bloque "v26" de supabase/schema.sql una vez.
+
+
+## v27 · Tienda a pantalla completa, panel con clientes y estrategia
+- Inicio: las reseñas van justo después de "En México nos tomamos una copa…"; la tienda (Blanca, Negra, Cerámica y Kits) llena la sección con la foto de cada producto y cambia sola cada 8 s hasta que alguien toca una pestaña. Los kits se cotizan en una ventanita (mismo formulario de WhatsApp).
+- Liga directa para pedir reseña: `losmuertosmezcal.mx/?resena=negra` abre el formulario con el producto elegido.
+- Favicon e íconos: el sello Logo_Digital_LMM.svg tal cual.
+- Panel: Inicio en una sola vista (números con línea chica, ventas por día/semana/mes, qué se vende, dónde y cuándo compran, pedidos en curso, bodega, mejores clientes, reseñas y lo último que pasó). Barra de abajo estilo iOS (se arrastra y se encoge al bajar), cambio de pantalla con desenfoque, teclas 1 a 6.
+- Clientes: se juntan pedidos de la página y ventas manuales por WhatsApp, correo o nombre. Reglas de "A quién escribirle hoy": 2 a 8 días después de entregar (¿cómo llegó?), 1 a 4 semanas (pedir reseña), cupón sin usar (máx. una vez al mes), 2 a 8 meses sin comprar. "Saltar" lo pospone 14 días (45 en recompra). Campañas de temporada (San Valentín, 10 de mayo, Día del Padre, Muertos, Navidad, Año Nuevo).
+- Cupones desde el panel (5 a 30%), se guardan en `cupones` y funcionan al pagar en la página.
+- Migración v27 (aplicada): tablas `crm_toques` (mensajes mandados y recordatorios saltados) y `crm_notas` (nota por cliente).

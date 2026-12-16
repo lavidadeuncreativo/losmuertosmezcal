@@ -119,3 +119,23 @@ create table if not exists ventas_manuales (
   anulada boolean not null default false
 );
 alter table ventas_manuales enable row level security;
+
+-- v27 · Clientes y estrategia en el panel: mensajes mandados, recordatorios hechos o saltados, y notas por cliente
+create table if not exists crm_toques (
+  id bigserial primary key,
+  created_at timestamptz not null default now(),
+  cliente text not null,                -- tel:5512345678 | mail:correo@x.com | nom:nombre
+  tipo text not null,                   -- experiencia | resena | cupon | recompra | temporada-... | mensaje | confirmar | camino ...
+  ref text,                             -- pedido, cupón o campaña
+  estado text not null default 'hecho' check (estado in ('hecho','saltado')),
+  texto text,                           -- el mensaje que se mandó
+  hasta date                            -- si se saltó: no volver a sugerirlo antes de esta fecha
+);
+alter table crm_toques enable row level security;
+create index if not exists crm_toques_cliente_idx on crm_toques (cliente, created_at desc);
+create table if not exists crm_notas (
+  cliente text primary key,
+  nota text,
+  updated_at timestamptz not null default now()
+);
+alter table crm_notas enable row level security;

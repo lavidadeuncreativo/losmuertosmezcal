@@ -12,7 +12,7 @@ def home():
         {"@context": "https://schema.org", "@type": "Organization", "name": "Los Muertos Mezcal", "url": SITE, "logo": SITE + "/assets/img/favicon.svg", "slogan": "Por los que ya no están, y por los que un día no estaremos", "description": "Mezcal artesanal 100% oaxaqueño hecho en familia: Etiqueta Blanca (Cuishé), Etiqueta Negra (Espadín) y botella de cerámica pintada a mano con dedicatoria.", "address": {"@type": "PostalAddress", "addressRegion": "Oaxaca", "addressCountry": "MX"}},
         {"@context": "https://schema.org", "@type": "WebSite", "name": "Los Muertos Mezcal", "url": SITE, "inLanguage": "es-MX"},
         {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]}])
-    body = S.hero() + S.ceramic() + S.manifesto() + S.labels() + S.kits() + S.story() + S.proceso() + S.reviews() + S.ofrenda() + S.faq() + S.blog_strip() + S.evym_band()
+    body = S.hero() + S.ceramic() + S.manifesto() + S.reviews() + S.tienda() + S.story() + S.proceso() + S.ofrenda() + S.faq() + S.blog_strip() + S.evym_band()
     return shell('Los Muertos Mezcal · Etiqueta Blanca, Etiqueta Negra y cerámica personalizada', 'Mezcal de Oaxaca para los dos lados de la vida: Etiqueta Blanca por los que estamos, Etiqueta Negra por los que se adelantaron, y cerámica pintada a mano con tu mensaje.', body, '/', extra=schema)
 
 def product_schema(p, slug, pid=None):
@@ -103,30 +103,31 @@ def bare(title, body, css_js):
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/css/panel.css?v={V}"></head><body>{body}<script src="/assets/js/{css_js}.js?v={V}" defer></script></body></html>'''
 
 def panel_page():
-    """Panel interno: la trastienda de Los Muertos. Mismo lenguaje que la página (modos Muerte y Vida)."""
-    ic = {  # íconos de trazo para la barra inferior del celular
+    """Panel interno: la trastienda de Los Muertos. Barra de abajo estilo iOS, modos Muerte y Vida."""
+    ic = {  # íconos de trazo
         'inicio': '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
         'pedidos': '<path d="M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 9h6M9 13h6"/>',
+        'clientes': '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15.5 5.6a3 3 0 0 1 0 5.8M17.6 14.2c1.6.6 2.6 2.2 2.9 4.8"/>',
         'ventas': '<circle cx="12" cy="12" r="8"/><path d="M14.5 9.5c-.6-.9-1.5-1.3-2.5-1.3-1.5 0-2.5.8-2.5 1.9 0 2.6 5 1.4 5 4 0 1.1-1 1.9-2.5 1.9-1.1 0-2-.4-2.6-1.3M12 6.5v1.7M12 15.8v1.7"/>',
         'inv': '<path d="M10 3h4v4l2 3v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10l2-3z"/><path d="M8 14h8"/>',
         'res': '<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>'}
-    names = [('inicio', 'Inicio'), ('pedidos', 'Pedidos'), ('ventas', 'Ventas'), ('inv', 'Inventario'), ('res', 'Reseñas')]
-    nav = ''.join(f'<button type="button" data-view="{k}">{n}{"<b class=\"cnt\" data-cnt=\"" + k + "\"></b>" if k in ("pedidos", "res") else ""}</button>' for k, n in names)
-    tab = ''.join(f'<button type="button" data-view="{k}"><svg viewBox="0 0 24 24" aria-hidden="true">{ic[k]}</svg><span>{n}</span>{"<b class=\"cnt\" data-cnt=\"" + k + "\"></b>" if k in ("pedidos", "res") else ""}</button>' for k, n in names)
-    body = (f'<div class="login" id="login" hidden><form id="lg-f">{svg.logo("lg-l", "Los Muertos Mezcal")}<h1>La trastienda</h1><p class="dim">Pedidos, ventas e inventario de Los Muertos.</p>'
+    names = [('inicio', 'Inicio'), ('pedidos', 'Pedidos'), ('clientes', 'Clientes'), ('ventas', 'Ventas'), ('inv', 'Bodega'), ('res', 'Reseñas')]
+    cnt = lambda k: f'<b class="cnt" data-cnt="{k}"></b>' if k in ('pedidos', 'clientes', 'res') else ''
+    dock = ''.join(f'<button type="button" data-view="{k}" aria-label="{n}" title="{n} ({i + 1})"><svg viewBox="0 0 24 24" aria-hidden="true">{ic[k]}</svg><span>{n}</span>{cnt(k)}</button>' for i, (k, n) in enumerate(names))
+    views = ''.join(f'<section id="v-{k}" class="view"{"" if k == "inicio" else " hidden"}></section>' for k, _ in names)
+    body = (f'<div class="login" id="login" hidden><form id="lg-f">{svg.logo("lg-l", "Los Muertos Mezcal")}<h1>La trastienda</h1><p class="dim">Pedidos, clientes, ventas e inventario de Los Muertos.</p>'
             '<label class="sr" for="lg-p">Contraseña</label><input id="lg-p" type="password" autocomplete="current-password" placeholder="Contraseña" required>'
             '<button class="btn" type="submit">Entrar</button><p class="msg" id="lg-msg" aria-live="polite"></p></form></div>'
-            f'<div id="app" hidden><header class="top"><div class="in"><a class="brand" href="/panel" aria-label="Inicio del panel">{svg.logo("lg-t", "Los Muertos Mezcal")}</a>'
-            f'<nav class="nav" id="nav" aria-label="Secciones"><span class="ind" aria-hidden="true"></span>{nav}</nav>'
-            '<div class="tools"><button type="button" class="kbtn" id="kopen" aria-label="Buscar pedidos y acciones"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Buscar</span><kbd>⌘K</kbd></button>'
+            f'<div id="app" hidden><header class="top" id="top"><div class="in"><a class="brand" href="/panel" aria-label="Inicio del panel">{svg.logo("lg-t", "Los Muertos Mezcal")}</a>'
+            '<p class="ttl" id="ttl" aria-hidden="true"></p>'
+            '<div class="tools"><button type="button" class="kbtn" id="kopen" aria-label="Buscar pedidos, clientes y acciones"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Buscar</span><kbd>⌘K</kbd></button>'
             '<div class="seg" id="theme" role="group" aria-label="Modo"><button type="button" data-t="muerte">Muerte</button><button type="button" data-t="vida">Vida</button></div>'
             '<button type="button" class="lnk" id="out">Salir</button></div></div></header>'
-            '<main class="main" id="main"><section id="v-inicio" class="view"></section><section id="v-pedidos" class="view" hidden></section><section id="v-ventas" class="view" hidden></section>'
-            '<section id="v-inv" class="view" hidden></section><section id="v-res" class="view" hidden></section></main>'
-            f'<nav class="tabbar" id="tabbar" aria-label="Secciones">{tab}</nav></div>'
-            '<div class="scrim" id="scrim"></div><aside class="sheet" id="sheet" aria-label="Detalle" aria-hidden="true"><div class="sh-t"><p id="sh-title"></p><button type="button" id="sh-x" aria-label="Cerrar">Cerrar</button></div><div id="sh-body"></div></aside>'
-            '<div class="pal" id="pal" hidden><div class="pal-b" role="dialog" aria-label="Buscar"><input id="pal-q" placeholder="Busca un pedido, cliente o acción" autocomplete="off" aria-label="Buscar"><ul id="pal-l" role="listbox"></ul><p class="pal-h">Enter abre. Esc cierra.</p></div></div>'
-            '<div class="toast" id="toast" role="status" aria-live="polite"></div>')
+            f'<main class="main" id="main">{views}</main>'
+            f'<nav class="dock" id="dock" aria-label="Secciones"><span class="lens" aria-hidden="true"></span>{dock}</nav></div>'
+            '<div class="scrim" id="scrim"></div><aside class="sheet" id="sheet" aria-label="Detalle" aria-hidden="true"><div class="sh-t"><span class="grab" aria-hidden="true"></span><p id="sh-title"></p><button type="button" id="sh-x" aria-label="Cerrar">Cerrar</button></div><div id="sh-body"></div></aside>'
+            '<div class="pal" id="pal" hidden><div class="pal-b" role="dialog" aria-label="Buscar"><input id="pal-q" placeholder="Busca un pedido, cliente o acción" autocomplete="off" aria-label="Buscar"><ul id="pal-l" role="listbox"></ul><p class="pal-h">Enter abre. Esc cierra. Las teclas 1 a 6 cambian de sección.</p></div></div>'
+            '<div class="tip" id="tip" role="tooltip"></div><div class="toast" id="toast" role="status" aria-live="polite"></div>')
     return (bare('Panel · Los Muertos Mezcal', body, 'panel').replace('<html lang="es-MX">', '<html lang="es-MX" data-theme="vida">')
             .replace('<head>', '<head><script>try{var t=localStorage.getItem("lm_panel_t");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>', 1))
 

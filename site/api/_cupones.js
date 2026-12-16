@@ -72,4 +72,4 @@ const finalize = async (s, evCreated) => {
   return { ok: true };
 };
 
-module.exports = { lookup, reserve, finalize, norm, NEXT_PCT, SKU_OF };
+module.exports = { lookup, reserve, finalize, norm, newCode, NEXT_PCT, SKU_OF };

@@ -32,6 +32,9 @@
     $$('[data-rev-close]', dlg).forEach((b) => b.addEventListener('click', () => dlg.close()));
     dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
     const rf = $('[data-rev-form]', dlg);
+    /* liga directa para pedir reseña por WhatsApp: losmuertosmezcal.mx/?resena=negra */
+    const rq = new URLSearchParams(location.search).get('resena');
+    if (rq !== null) { const sel = $('select[name=pid]', dlg); if (sel && ['blanca', 'negra', 'ceramica'].includes(rq)) sel.value = rq; setTimeout(() => { dlg.showModal ? dlg.showModal() : dlg.setAttribute('open', ''); }, 900); }
     rf.addEventListener('submit', (e) => { e.preventDefault(); if (!rf.name.value.trim() || rf.text.value.trim().length < 10) { const o = $('[data-out]', rf); o.hidden = false; o.className = 'msg err'; o.textContent = 'Escribe tu nombre y al menos una frase.'; return; } send(rf, '/api/review', () => '¡Gracias! La revisamos y la publicamos pronto.', $('[data-out]', rf), (d) => `Hola, les dejo mi reseña de ${({ blanca: 'Etiqueta Blanca', negra: 'Etiqueta Negra', ceramica: 'la cerámica' })[d.pid] || 'Los Muertos Mezcal'} (${d.stars || 5} de 5).\n${d.title ? d.title + '\n' : ''}${d.text || ''}\n${d.name || ''}`); });
   }
   $$('[data-rf]').forEach((b, _, all) => b.addEventListener('click', () => {

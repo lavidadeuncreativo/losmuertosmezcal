@@ -275,6 +275,34 @@
     go(0);
   });
 
+  /* Tienda: cada producto llena la sección; cambia solo cada 8 s hasta que alguien toca una pestaña */
+  $$('[data-tnd]').forEach((sec) => {
+    const bgs = $$('.tnd-bg', sec), ts = $$('.tnd-t', sec), tabs = $$('[role=tab]', sec), n = bgs.length, DUR = 8000;
+    let cur = 0, t = 0, vis = false, auto = !calm, hold = false;
+    const go = (k, focus) => {
+      cur = (k + n) % n;
+      bgs.forEach((b, i) => b.classList.toggle('on', i === cur));
+      ts.forEach((x, i) => { const on = i === cur; x.classList.toggle('on', on); x.toggleAttribute('inert', !on); x.setAttribute('aria-hidden', String(!on)); });
+      tabs.forEach((b, i) => { const on = i === cur; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; b.classList.remove('run'); if (on && auto) { void b.offsetWidth; b.classList.add('run'); } });
+      if (focus) tabs[cur].focus();
+      const tb = tabs[cur].parentElement; if (tb.scrollWidth > tb.clientWidth) tb.scrollTo({ left: tabs[cur].getBoundingClientRect().left - tb.getBoundingClientRect().left + tb.scrollLeft - 24, behavior: calm ? 'auto' : 'smooth' });
+      clearTimeout(t); if (auto) t = setTimeout(() => (vis && !hold ? go(cur + 1) : go(cur)), DUR);
+    };
+    const stop = () => { auto = false; clearTimeout(t); tabs.forEach((b) => b.classList.remove('run')); };
+    tabs.forEach((b) => b.addEventListener('click', () => { stop(); go(Number(b.dataset.go)); }));
+    sec.querySelector('[role=tablist]').addEventListener('keydown', (e) => {
+      const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); stop(); go(cur + d, true);
+    });
+    /* en celular: desliza para cambiar de producto */
+    let x0 = null, y0 = 0;
+    sec.addEventListener('touchstart', (e) => { if (e.target.closest('.tnd-tabs')) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    sec.addEventListener('touchend', (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) { stop(); go(cur + (dx < 0 ? 1 : -1)); } }, { passive: true });
+    sec.addEventListener('focusin', () => { hold = true; }); sec.addEventListener('focusout', () => { hold = false; });
+    new IntersectionObserver((es) => { vis = es[0].isIntersecting; }, { threshold: .35 }).observe(sec);
+    const fromHash = () => { const m = { '#kits': 3, '#tienda': -1 }[location.hash]; if (m > -1) { stop(); go(m); } };
+    addEventListener('hashchange', fromHash); go(0); fromHash();
+  });
+
   /* ¿Cómo se hace el mezcal?: índice editorial, la foto de fondo cambia con el scroll (o al tocar un paso) */
   $$('[data-pidx]').forEach((sec) => {
     const pics = $$('.pb', sec), ds = $$('.pd', sec), rows = $$('[data-pi]', sec), bar = $('.pidx-bar b', sec), n = pics.length;

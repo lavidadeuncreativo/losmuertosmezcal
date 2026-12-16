@@ -49,11 +49,57 @@ def card(pid):
 <div class="pc"><span class="pill2">{AGAVE[pid][0]} · {AGAVE[pid][1]}</span><h3 id="t-{pid}">{p['name']}</h3>{rating_line(pid)}<p class="hook">{p['hook']}</p><div class="chips">{chips}</div>
 <div class="buyrow"><span class="price" data-price="{pid}"></span><div class="bb"><button class="btn pri" type="button" data-add="{pid}">Agregar al carrito</button><a class="btn sec" href="/etiqueta-{pid}">Ver más</a></div></div></div></article>'''
 
-def labels():
-    return f'''<section class="blk" id="tienda" aria-labelledby="h-tienda"><div class="wrap"><div class="head c"><h2 id="h-tienda" class="h2 rv">Dos etiquetas. <em>Un mismo mezcal.</em></h2><p class="intro rv">Lo que cambia es por quién brindas.</p></div>
-<div class="duo">{card('blanca')}{card('negra')}
-<a class="pcard wide rv" href="#ceramica"><div class="wv photo ceramica">{shot('ceramica', 'Dedicatoria')}</div><div class="pc"><span class="pill2">Edición especial</span><h3>Botella de cerámica personalizada</h3><p class="hook">Pintada a mano, con la dedicatoria que tú quieras. Blanca con azul talavera o negra con blanco. Con Espadín o con Cuishé.</p><p class="price" data-price="ceramica" style="margin:10px 0 0"></p><span class="btn red">Personalizar</span></div></a>
-<a class="pcard wide kit rv" href="#kits" data-kit-link><div class="wv photo"><img class="shot" src="/assets/img/ph/kit-abierto.webp" srcset="/assets/img/ph/t/kit-abierto.webp 720w, /assets/img/ph/kit-abierto.webp 1000w" sizes="(max-width:760px) 92vw, 45vw" alt="Kits de regalo de Los Muertos Mezcal: botella, mezcaleros y platito en caja de madera grabada" loading="lazy" decoding="async"><span class="shade" aria-hidden="true"></span></div><div class="pc"><span class="pill2">Nuevo</span><h3>Kits de regalo</h3><p class="hook">Tu mezcal en caja de madera grabada, con mezcaleros de barro pintados a mano y platito para la naranja y la sal. Se arman a tu medida.</p><p class="price" style="margin:10px 0 0">Por cotización</p><span class="btn pri">Cotizar mi kit</span></div></a></div></div></section>'''
+# Tienda: cada producto llena la sección con su foto y cambia la información y los botones (como el banner de la ofrenda).
+TND = [  # (clave, foto, proporción de la foto, posición en celular, alt)
+    ('blanca', 'tnd-blanca', .97, '62% 40%', 'Etiqueta Blanca de Los Muertos Mezcal en el asiento de un auto clásico'),
+    ('negra', 'tnd-negra', .70, '50% 50%', 'Etiqueta Negra de Los Muertos Mezcal en el palenque'),
+    ('ceramica', 'tnd-cer', .97, '58% 45%', 'Botella de cerámica blanca con azul de Los Muertos Mezcal'),
+    ('kit', 'tnd-kit', .75, '50% 45%', 'Kit de regalo de Los Muertos Mezcal: botella, mezcaleros y platito en caja de madera grabada')]
+
+def tnd_text(pid):
+    if pid in ('blanca', 'negra'):
+        p = PRODUCTS[pid]; chips = ''.join(f'<span>{m}</span>' for m in p['moments'])
+        return (f'<p class="kick">{AGAVE[pid][0]} · {AGAVE[pid][1]}</p><h3 id="t-{pid}">{p["name"]}</h3>{rating_line(pid)}<p class="hook">{p["hook"]}</p><div class="chips">{chips}</div>'
+                f'<div class="buyrow"><span class="price" data-price="{pid}"></span><div class="bb"><button class="btn pri big" type="button" data-add="{pid}">Agregar al carrito</button><a class="btn ghost big" href="/etiqueta-{pid}">Ver más</a></div></div>')
+    if pid == 'ceramica':
+        return ('<p class="kick">Edición especial</p><h3 id="t-ceramica">Botella de cerámica personalizada</h3><p class="hook">Pintada a mano, con la dedicatoria que tú quieras. Blanca con azul talavera o negra con blanco. Con Espadín o con Cuishé.</p>'
+                '<div class="buyrow"><span class="price" data-price="ceramica"></span><div class="bb"><a class="btn red big" href="#ceramica">Personalizar</a><a class="btn ghost big" href="/ceramica">Ver más</a></div></div>')
+    thumbs = ''.join(f'<img src="/assets/img/ph/t/{n}.webp" alt="{a}" loading="lazy" decoding="async">' for n, a in (('kit-caja', 'Caja de madera grabada con el logo de Los Muertos'), ('kit-varios', 'Varios kits armados con botella, mezcaleros y platito')))
+    return ('<p class="kick">Nuevo · Para regalar</p><h3 id="t-kit">Kits de regalo</h3><p class="hook">Tu mezcal en caja de madera grabada, con mezcaleros de barro pintados a mano y platito para la naranja y la sal. Cada kit se arma a tu medida.</p>'
+            f'<div class="chips"><span>Espadín o Cuishé</span><span>Mezcaleros de barro</span><span>Caja grabada con tu logo</span></div><div class="kthumbs">{thumbs}</div>'
+            '<div class="buyrow"><span class="price">Por cotización</span><div class="bb"><button class="btn pri big" type="button" data-kit-link>Cotizar mi kit</button></div></div>')
+
+TND_TAB = {'blanca': ('Etiqueta Blanca', '<span data-price="blanca"></span>'), 'negra': ('Etiqueta Negra', '<span data-price="negra"></span>'),
+           'ceramica': ('Cerámica', '<span data-price="ceramica"></span>'), 'kit': ('Kits de regalo', '<span>Por cotización</span>')}
+
+def tnd_bg(i, f, ar, mp, alt):
+    on = ' on' if i == 0 else ''
+    load = 'eager' if i == 0 else 'lazy'
+    return (f'<div class="tnd-bg{on}" data-s="{i}" style="--ar:{ar};--mp:{mp}"><img class="bl" src="/assets/img/ph/{f}-b.webp" alt="" decoding="async">'
+            f'<img class="sh" src="/assets/img/ph/{f}.webp" srcset="/assets/img/ph/t/{f}.webp 700w, /assets/img/ph/{f}.webp 1400w" sizes="(max-width:760px) 100vw, 62vw" alt="{alt}" loading="{load}" decoding="async"></div>')
+
+def tnd_tab(i, pid):
+    sel = 'true' if i == 0 else 'false'
+    return (f'<button type="button" role="tab" id="tt-{pid}" aria-controls="tp-{pid}" aria-selected="{sel}" tabindex="{0 if i == 0 else -1}" data-go="{i}">'
+            f'<i><b></b></i><span class="n">{TND_TAB[pid][0]}</span><span class="p">{TND_TAB[pid][1]}</span></button>')
+
+def tienda():
+    bgs = ''.join(tnd_bg(i, f, ar, mp, alt) for i, (pid, f, ar, mp, alt) in enumerate(TND))
+    txt = ''.join(f'<article class="tnd-t{" on" if i == 0 else ""}" data-s="{i}" id="tp-{pid}" role="tabpanel" aria-labelledby="tt-{pid}">{tnd_text(pid)}</article>' for i, (pid, *_r) in enumerate(TND))
+    tabs = ''.join(tnd_tab(i, pid) for i, (pid, *_r) in enumerate(TND))
+    return (f'<section class="tnd" id="tienda" aria-labelledby="h-tienda" data-tnd><div class="tnd-bgs">{bgs}</div><span class="tnd-anchor" id="kits" aria-hidden="true"></span>'
+            f'<div class="wrap tnd-in"><div class="tnd-head"><h2 id="h-tienda">Dos etiquetas. <em>Un mismo mezcal.</em></h2><p>Lo que cambia es por quién brindas.</p></div>'
+            f'<div class="tnd-ts">{txt}</div><div class="tnd-tabs" role="tablist" aria-label="Productos">{tabs}</div></div>{kit_dialog()}</section>')
+
+def kit_dialog():
+    return '''<dialog class="rdlg kdlg" data-kit-dialog aria-labelledby="kd-t"><form class="rform kb-f" data-kit novalidate><div class="rdh"><h3 id="kd-t">Cotiza tu kit</h3><button type="button" class="pill" data-kit-close aria-label="Cerrar">×</button></div>
+<p class="dim small" style="margin:0 0 14px">Cada kit se arma a tu medida, así que el contenido y el precio varían. Cuéntanos qué te imaginas y te mandamos la cotización por WhatsApp.</p>
+<ul class="kb-inc"><li>Una o dos botellas: Espadín o Cuishé</li><li>Mezcaleros de barro pintados a mano</li><li>Platito para la naranja y la sal</li><li>Caja de madera grabada con el logo o con tu texto</li></ul>
+<p class="small dim" style="margin:0 0 18px">Ejemplo: un kit con Espadín, mezcaleros y platito en caja grabada sale en unos $1,400 MXN. El precio final depende de lo que elijas.</p>
+<div class="g2"><div class="fld"><label for="kit-q">¿Cuántos kits?</label><input id="kit-q" name="qty" type="number" min="1" max="1000" value="1" inputmode="numeric"></div>
+<div class="fld"><label for="kit-d">¿Para cuándo? (opcional)</label><input id="kit-d" name="fecha" type="date"></div></div>
+<div class="fld"><label for="kit-n">¿Qué te imaginas? (opcional)</label><textarea id="kit-n" name="idea" maxlength="400" placeholder="Ej. 20 kits con una botella de Espadín y mezcaleros, la caja grabada con el logo de mi empresa"></textarea></div>
+<button class="btn red big" type="submit" style="width:100%">Cotizar por WhatsApp</button><p class="msg err" data-kit-err hidden></p></form></dialog>'''
 
 OCC_WORD = {'boda': 'Boda', 'cumple': 'Cumpleaños', 'reunion': 'Reunión', 'muertos': 'Ofrenda', 'aniv': 'Memoria', 'despedida': 'Salud', 'regalo': 'Regalo'}
 
@@ -313,19 +359,3 @@ def evym_band():
     btns = ''.join(f'<a class="si" href="{u}" target="_blank" rel="noopener" aria-label="{n}">{svg.social(k)}</a>' for k, n, u in EVYM_SOCIAL if u and k != 'blog')
     return f'''<section class="evym red band" id="evym" aria-labelledby="h-evym"><div class="fis" aria-hidden="true">{floats}</div><div class="wrap evb"><div><span class="badge"><i></i>{EVYM['handle']}</span><h2 id="h-evym" class="h2">Entre Vivos <em>y Muertos.</em></h2><p>Nuestro podcast de historias de miedo de México. La mejor historia del mes gana una botella.</p><div class="sis">{btns}</div></div>
 <div class="evb-a"><a class="btn pri big" href="https://lavidadeuncreativo.com/entrevivosymuertos" target="_blank" rel="noopener">Conocer el podcast ↗</a><a class="btn ghost big" href="/expedientes">Cuenta tu historia</a></div></div></section>'''
-
-
-def kits():
-    """Kits de regalo: se cotizan por WhatsApp porque el contenido y el precio varían."""
-    return f'''<section class="blk kits" id="kits" aria-labelledby="h-kits"><div class="wrap"><div class="head c"><p class="badge rv"><i></i>Para regalar</p><h2 id="h-kits" class="h2 rv">Kits <em>de regalo.</em></h2><p class="intro rv">Cada kit se arma a tu medida, así que el contenido y el precio varían. Cuéntanos qué te imaginas y te mandamos la cotización por WhatsApp.</p></div>
-<div class="kb">
-<div class="kb-pics"><img src="/assets/img/ph/kit-abierto.webp" srcset="/assets/img/ph/t/kit-abierto.webp 720w, /assets/img/ph/kit-abierto.webp 1000w" sizes="(max-width:760px) 92vw, 45vw" alt="Kit abierto: botella de Espadín, mezcaleros de barro y platito en caja de madera" loading="lazy" decoding="async"><img src="/assets/img/ph/t/kit-caja.webp" alt="Caja de madera grabada con el logo de Los Muertos y Felices Fiestas" loading="lazy" decoding="async"><img src="/assets/img/ph/t/kit-varios.webp" alt="Varios kits armados con botella, mezcaleros y platito" loading="lazy" decoding="async"></div>
-<form class="kb-f" data-kit novalidate>
-<p class="kick">¿Qué puede llevar?</p>
-<ul class="kb-inc"><li>Una o dos botellas: Espadín o Cuishé</li><li>Mezcaleros de barro pintados a mano</li><li>Platito para la naranja y la sal</li><li>Caja de madera grabada con el logo o con tu texto</li></ul>
-<p class="small dim" style="margin:0 0 18px">Ejemplo: un kit con Espadín, mezcaleros y platito en caja grabada sale en unos $1,400 MXN. El precio final depende de lo que elijas.</p>
-<div class="g2"><div class="fld"><label for="kit-q">¿Cuántos kits?</label><input id="kit-q" name="qty" type="number" min="1" max="1000" value="1" inputmode="numeric"></div>
-<div class="fld"><label for="kit-d">¿Para cuándo? (opcional)</label><input id="kit-d" name="fecha" type="date"></div></div>
-<div class="fld"><label for="kit-n">¿Qué te imaginas? (opcional)</label><textarea id="kit-n" name="idea" maxlength="400" placeholder="Ej. 20 kits con una botella de Espadín y mezcaleros, la caja grabada con el logo de mi empresa"></textarea></div>
-<button class="btn red big" type="submit">Cotizar por WhatsApp</button><p class="msg err" data-kit-err hidden></p>
-</form></div></div></section>'''

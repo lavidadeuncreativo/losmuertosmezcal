@@ -103,7 +103,7 @@ STORY = [
     ('01', 'Tres hermanos.', 'Los Muertos nace de tres hermanos con raíces en el Istmo de Oaxaca. Entre ellos hay un lazo de esos en los que es <em>imposible no cuidarse.</em>', 'img:mural-bn', 'El mural de Los Muertos'),
     ('02', 'Por eso, dos etiquetas.', 'Una para celebrar a los que están. Otra para honrar a los que se adelantaron. <em>El mezcal es el mismo.</em>', 'img:catrinas', ''),
 ]
-STORY_QUOTE = ('Soy hijo de uno de esos tres hermanos y para mí no hay nada más importante que la familia.', 'Hijo de uno de los tres hermanos')
+STORY_QUOTE = ('Soy hijo de uno de esos tres hermanos y para mí no hay nada más importante que la familia.', 'Hijo favorito de la familia, y el más guapo también')
 
 # Mapa del proceso: (ícono, título, pie estilo video, x %, y %)
 PLACE = 'San Dionisio Ocotepec'

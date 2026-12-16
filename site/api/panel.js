@@ -2,7 +2,7 @@
    Solo responde con sesión válida, salvo "login". */
 const { json, sb, sameSite, limited, ipOf, clean } = require('./_lib');
 const P = require('./_panel');
-const { SKU_OF } = require('./_cupones');
+const { SKU_OF, newCode } = require('./_cupones');
 const k = (s) => Object.prototype.hasOwnProperty.call(P.SKUS, s);
 
 const readBig = async (req, max) => {
@@ -128,14 +128,64 @@ const A = {
   async resumen(body, req, res) {
     const since = new Date(Date.now() - 400 * 86400e3).toISOString();
     const [o, v, i] = await Promise.all([
-      sb(`orders?select=reference,status,created_at,paid_at,shipped_at,delivered_at,total,shipping_cost,items,customer_name,customer_email,customer_phone,discount_code&paid_at=gte.${since}&order=paid_at.desc&limit=3000`, { prefer: '' }),
-      sb(`ventas_manuales?select=id,created_at,fecha,sku,qty,precio,total,pago,cliente,anulada&fecha=gte.${since.slice(0, 10)}&limit=3000`, { prefer: '' }),
+      sb(`orders?select=reference,status,created_at,paid_at,shipped_at,delivered_at,total,shipping_cost,items,customer_name,customer_email,customer_phone,discount_code,next_coupon,shipping_address&paid_at=gte.${since}&order=paid_at.desc&limit=3000`, { prefer: '' }),
+      sb(`ventas_manuales?select=id,created_at,fecha,sku,qty,precio,total,pago,cliente,telefono,anulada&fecha=gte.${since.slice(0, 10)}&limit=3000`, { prefer: '' }),
       sb('inventario_movs?select=sku,qty&limit=5000', { prefer: '' })
     ]);
     if (!o.ok) return json(res, 502, { error: 'No se pudieron leer los pedidos.' });
     const stock = Object.fromEntries(Object.keys(P.SKUS).map((s) => [s, 0]));
     if (i.ok) (i.data || []).forEach((m) => { if (k(m.sku)) stock[m.sku] += Number(m.qty) || 0; });
-    return json(res, 200, { ok: true, skus: P.SKUS, paid: P.PAID, orders: o.data || [], ventas: v.ok ? (v.data || []).filter((x) => !x.anulada) : [], stock, inventario: i.ok });
+    /* de la dirección solo sale el estado (para la gráfica de dónde compran) */
+    const orders = (o.data || []).map(({ shipping_address: a, ...x }) => ({ ...x, estado: (a && (a.state || a.estado)) || null }));
+    return json(res, 200, { ok: true, skus: P.SKUS, paid: P.PAID, orders, ventas: v.ok ? (v.data || []).filter((x) => !x.anulada) : [], stock, inventario: i.ok });
+  },
+
+  /* ---------- clientes y estrategia ---------- */
+  async clientes(body, req, res) {
+    const [c, t, n] = await Promise.all([
+      sb('cupones?select=code,pct,status,order_ref,customer_email,customer_name,customer_phone,created_at,activated_at,used_at,used_order_ref&status=neq.pendiente&order=created_at.desc&limit=3000', { prefer: '' }),
+      sb('crm_toques?select=id,created_at,cliente,tipo,ref,estado,texto,hasta&order=created_at.desc&limit=4000', { prefer: '' }),
+      sb('crm_notas?select=cliente,nota,updated_at&limit=3000', { prefer: '' })
+    ]);
+    return json(res, 200, { ok: true, cupones: c.ok ? c.data || [] : [], toques: t.ok ? t.data || [] : [], notas: n.ok ? n.data || [] : [], crm: t.ok && n.ok });
+  },
+  async toque(body, req, res) {
+    const cliente = clean(body.cliente, 120), tipo = clean(body.tipo, 30);
+    if (!/^(tel|mail|nom):/.test(cliente) || !tipo) return json(res, 400, { error: 'Datos no válidos.' });
+    const estado = body.estado === 'saltado' ? 'saltado' : 'hecho';
+    const hasta = /^\d{4}-\d{2}-\d{2}$/.test(String(body.hasta || '')) ? body.hasta : null;
+    const r = await sb('crm_toques', { method: 'POST', prefer: 'return=representation', body: { cliente, tipo, ref: clean(body.ref, 60) || null, estado, texto: clean(body.texto, 2000) || null, hasta } });
+    if (!r.ok || !Array.isArray(r.data)) return json(res, r.status === 404 ? 503 : 502, { error: r.status === 404 ? 'Falta crear las tablas de clientes (migración v27).' : 'No se guardó.' });
+    return json(res, 200, { ok: true, toque: r.data[0] });
+  },
+  async cupon_nuevo(body, req, res) {
+    const pct = Math.trunc(Number(body.pct)) || 10;
+    if (pct < 5 || pct > 30) return json(res, 400, { error: 'El descuento va de 5% a 30%.' });
+    const name = clean(body.name, 80), phone = clean(body.phone, 30), email = clean(body.email, 120).toLowerCase();
+    if (!name && !phone && !email) return json(res, 400, { error: 'Falta saber para quién es el cupón.' });
+    for (let i = 0; i < 3; i++) {
+      const code = newCode();
+      const r = await sb('cupones', { method: 'POST', prefer: 'return=representation', body: { code, pct, status: 'activo', order_ref: clean(body.ref, 30) || null, activated_at: nowIso(), customer_name: name || null, customer_phone: phone || null, customer_email: email || null } });
+      if (r.ok && Array.isArray(r.data) && r.data[0]) return json(res, 200, { ok: true, cupon: r.data[0] });
+      if (r.missing) break;
+    }
+    return json(res, 502, { error: 'No se pudo crear el cupón.' });
+  },
+  async cupon_anular(body, req, res) {
+    const code = clean(body.code, 24).toUpperCase();
+    if (!/^LM-[A-Z0-9]{6}$/.test(code)) return json(res, 400, { error: 'Código no válido.' });
+    const r = await sb(`cupones?code=eq.${code}&status=eq.activo`, { method: 'PATCH', prefer: 'return=representation', body: { status: 'anulado' } });
+    if (!r.ok || !Array.isArray(r.data) || !r.data[0]) return json(res, 404, { error: 'Ese cupón ya no está activo.' });
+    return json(res, 200, { ok: true, cupon: r.data[0] });
+  },
+  async nota_cliente(body, req, res) {
+    const cliente = clean(body.cliente, 120), nota = clean(body.nota, 2000);
+    if (!/^(tel|mail|nom):/.test(cliente)) return json(res, 400, { error: 'Datos no válidos.' });
+    const key = encodeURIComponent(cliente);
+    let r = await sb(`crm_notas?cliente=eq.${key}`, { method: 'PATCH', prefer: 'return=representation', body: { nota, updated_at: nowIso() } });
+    if (r.ok && Array.isArray(r.data) && !r.data.length) r = await sb('crm_notas', { method: 'POST', prefer: 'return=representation', body: { cliente, nota } });
+    if (!r.ok) return json(res, r.status === 404 ? 503 : 502, { error: r.status === 404 ? 'Falta crear las tablas de clientes (migración v27).' : 'No se guardó la nota.' });
+    return json(res, 200, { ok: true });
   },
 
   /* ---------- reseñas ---------- */

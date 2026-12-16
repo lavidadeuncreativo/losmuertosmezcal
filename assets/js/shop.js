@@ -136,6 +136,12 @@
   addEventListener('lm:code', render);
   render();
   /* kits: se cotizan por WhatsApp con lo que la persona escribe */
+  const kd = $('[data-kit-dialog]');
+  if (kd) {
+    $$('[data-kit-link]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); kd.showModal ? kd.showModal() : kd.setAttribute('open', ''); }));
+    $$('[data-kit-close]', kd).forEach((b) => b.addEventListener('click', () => kd.close()));
+    kd.addEventListener('click', (e) => { if (e.target === kd) kd.close(); });
+  }
   $$('[data-kit]').forEach((f) => f.addEventListener('submit', (e) => {
     e.preventDefault();
     const q = Math.max(1, Math.min(1000, parseInt(f.qty.value, 10) || 1)), d = f.fecha.value, idea = f.idea.value.trim(), err = $('[data-kit-err]', f);
@@ -209,7 +215,7 @@
     if (location.hash === '#cotizar') setTab('evento');
     /* tipo de cotización: con "kit" se ocultan color y frente (son de la cerámica) y cambia la pregunta de cantidad */
     const setTipo = (t) => { if (!q) return; const kit = t === 'kit'; $$('[data-cer-only]', q).forEach((x) => { x.hidden = kit; }); const l = $('[data-qty-l]', q); if (l) l.textContent = kit ? '¿Cuántos kits?' : '¿Cuántas botellas?'; let n = 0; $$('fieldset', q).forEach((fs) => { const bb = $('legend b', fs); if (bb && !fs.hidden) bb.textContent = ++n; }); const r = q.querySelector(`input[name=qtipo][value=${kit ? 'kit' : 'ceramica'}]`); if (r) r.checked = true; };
-    $$('[data-kit-link]').forEach((a) => a.addEventListener('click', (e) => { const kb = document.getElementById('kits'); e.preventDefault(); if (kb) return kb.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTab('evento'); setTipo('kit'); document.getElementById('cotizar').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+    $$('[data-kit-link]').forEach((a) => a.addEventListener('click', (e) => { if ($('[data-kit-dialog]')) return; e.preventDefault(); setTab('evento'); setTipo('kit'); document.getElementById('cotizar').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
     if (q) {
       q.addEventListener('change', (e) => { if (e.target.name === 'qtipo') setTipo(e.target.value); if (e.target.name === 'qcolor') { f.color.value = e.target.value === 'negra' ? 'negra' : 'blanca'; upd(); } });
       q.addEventListener('submit', async (e) => {
