@@ -5,6 +5,7 @@
    - Promociones manuales (opcional): DISCOUNT_CODES="NAVIDAD15:15,OTRO:10" en Vercel. No hay ningún código público por defecto. */
 const crypto = require('crypto');
 const { sb } = require('./_lib');
+const correo = require('./_correo');
 
 const NEXT_PCT = Number(process.env.NEXT_PURCHASE_PCT || 10);
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -66,7 +67,17 @@ const finalize = async (s, evCreated) => {
   if (o.missing) return { ok: false, missing: true };
   if (!o.ok) return { ok: false };
   /* la venta descuenta inventario una sola vez: solo cuando este aviso fue el que marcó el pedido como pagado */
-  if (Array.isArray(o.data) && o.data[0]) await stockOut(o.data[0]).catch(() => null);
+  if (Array.isArray(o.data) && o.data[0]) {
+    let row = o.data[0];
+    await stockOut(row).catch(() => null);
+    /* liga privada de seguimiento para el correo de confirmación */
+    if (!row.track_token) {
+      const t2 = await sb(`orders?reference=eq.${encodeURIComponent(ref)}`, { method: 'PATCH', body: { track_token: crypto.randomBytes(18).toString('base64url') }, prefer: 'return=representation' }).catch(() => null);
+      if (t2 && t2.ok && Array.isArray(t2.data) && t2.data[0]) row = t2.data[0];
+    }
+    /* correo al cliente y aviso a ti (si RESEND_API_KEY está configurada) */
+    await correo.alPagar(row).catch(() => null);
+  }
   if (md.cupon_siguiente) await sb(`cupones?code=eq.${norm(md.cupon_siguiente)}&status=eq.pendiente`, { method: 'PATCH', body: { status: 'activo', activated_at: paidAt, customer_email: cd.email || null, customer_name: sd.name || cd.name || null, customer_phone: cd.phone || null } });
   if (md.cupon_usado && /^LM-/.test(md.cupon_usado)) await sb(`cupones?code=eq.${norm(md.cupon_usado)}&status=eq.activo`, { method: 'PATCH', body: { status: 'usado', used_at: paidAt, used_order_ref: ref } });
   return { ok: true };

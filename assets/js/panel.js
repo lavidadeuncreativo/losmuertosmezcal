@@ -684,7 +684,7 @@
       return '<li><span>' + esc((i.quantity || 1) + ' × ' + String(i.title || '').replace(/^Los Muertos Mezcal · /, '')) + (c ? '<small>Cerámica: ' + esc(c) + '</small>' : '') + '</span><b>' + esc(money((i.unit_price || 0) * (i.quantity || 1))) + '</b></li>';
     }).join('');
     var photos = (o.photos || []).map(function (p) { var src = '/api/foto?t=' + encodeURIComponent(o.track_token) + '&i=' + p.i; return '<figure><a href="' + src + '" target="_blank" rel="noopener"><img src="' + src + '" alt="Foto ' + (p.kind === 'guia' ? 'de la guía' : 'del paquete') + '" loading="lazy"></a><figcaption>' + (p.kind === 'guia' ? 'Guía' : 'Paquete') + ' <button type="button" class="lnk" data-delph="' + p.i + '">Quitar</button></figcaption></figure>'; }).join('');
-    var hist = (o.history || []).slice().reverse().map(function (h) { var t = h.status ? 'Pasó a ' + (LABEL[h.status] || h.status) : h.guia ? 'Guía ' + h.guia : h.wa ? 'WhatsApp: ' + ((TPL[h.wa] || {}).t || h.wa) : ''; return t ? '<li><span>' + esc(t) + '</span><small>' + esc(when(h.at, true)) + '</small></li>' : ''; }).join('');
+    var hist = (o.history || []).slice().reverse().map(function (h) { var t = h.status ? 'Pasó a ' + (LABEL[h.status] || h.status) : h.guia ? 'Guía ' + h.guia : h.wa ? 'WhatsApp: ' + ((TPL[h.wa] || {}).t || h.wa) : h.mail ? 'Correo: ya va en camino' : ''; return t ? '<li><span>' + esc(t) + '</span><small>' + esc(when(h.at, true)) + '</small></li>' : ''; }).join('');
     var d = msgData(cu, o); if (!cu || !cu.active) { d.cupon = o.next_coupon || ''; d.pct = 10; }
     $('#sh-body').innerHTML =
       '<header class="sh-h"><span class="chip s-' + esc(o.status) + '">' + esc(LABEL[o.status] || o.status) + '</span><h2>' + esc(niceName(o.customer_name) || 'Sin nombre') + '</h2>' +
@@ -745,7 +745,7 @@
       var st = b.dataset.st; if (st === o.status || S.busy) return;
       if (st === 'enviado' && !o.tracking_number && !S.noGuia) { toast('Captura la guía primero, o vuelve a tocar Enviado para marcarlo sin guía.'); S.noGuia = true; return; }
       S.noGuia = false; S.busy = true; b.classList.add('cur');
-      api('status', { ref: o.reference, status: st }).then(function (j) { S.busy = false; if (!j.ok) { oSheet(); return toast(j.error, true); } S.tpl = suggest(j.order); updOrder(j.order); toast('Pedido en ' + LABEL[st] + '.' + (st !== 'preparando' ? ' Ya puedes mandarle el mensaje.' : '')); refreshSum(); }).catch(function () { S.busy = false; });
+      api('status', { ref: o.reference, status: st }).then(function (j) { S.busy = false; if (!j.ok) { oSheet(); return toast(j.error, true); } S.tpl = suggest(j.order); updOrder(j.order); toast('Pedido en ' + LABEL[st] + '.' + (j.mailed ? ' Le llegó el correo con su guía.' : st !== 'preparando' ? ' Ya puedes mandarle el mensaje.' : '')); refreshSum(); }).catch(function () { S.busy = false; });
     } else if ((b = e.target.closest('[data-delph]'))) {
       if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '¿Seguro?'; return; }
       api('borrar_foto', { ref: o.reference, i: Number(b.dataset.delph) }).then(function (j) { if (!j.ok) return toast(j.error, true); updOrder(j.order); toast('Foto quitada.'); }).catch(function () {});

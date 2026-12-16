@@ -3,6 +3,7 @@
 const { json, sb, sameSite, limited, ipOf, clean } = require('./_lib');
 const P = require('./_panel');
 const { SKU_OF, newCode } = require('./_cupones');
+const correo = require('./_correo');
 const k = (s) => Object.prototype.hasOwnProperty.call(P.SKUS, s);
 
 const readBig = async (req, max) => {
@@ -76,6 +77,15 @@ const A = {
     if (st === 'cancelado' && o.paid_at && o.status !== 'cancelado') {
       const back = (o.items || []).filter((i) => SKU_OF[i.id]).map((i) => ({ sku: SKU_OF[i.id], qty: Math.abs(Number(i.quantity) || 1), tipo: 'cancelacion', ref: o.reference }));
       if (back.length) await sb('inventario_movs', { method: 'POST', body: back });
+    }
+    /* la primera vez que sale, le llega al cliente el correo con su guía */
+    let mailed = false;
+    if (st === 'enviado' && !o.shipped_at && r.data[0].customer_email) {
+      const row = await withToken(r.data[0]);
+      const m = await correo.alEnviar(row, P.trackUrl(row)).catch(() => ({ ok: false }));
+      mailed = !!(m && m.ok);
+      if (mailed) await P.patchOrder(o.reference, { history: addHistory(row, { mail: 'envio' }) });
+      return json(res, 200, { ok: true, mailed, order: view(mailed ? { ...row, history: addHistory(row, { mail: 'envio' }) } : row) });
     }
     return json(res, 200, { ok: true, order: view(r.data[0]) });
   },

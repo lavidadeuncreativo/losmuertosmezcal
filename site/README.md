@@ -88,3 +88,8 @@ Sitio estático + funciones de servidor en Vercel. Sin frameworks: se publica ta
 - Clientes: se juntan pedidos de la página y ventas manuales por WhatsApp, correo o nombre. Reglas de "A quién escribirle hoy": 2 a 8 días después de entregar (¿cómo llegó?), 1 a 4 semanas (pedir reseña), cupón sin usar (máx. una vez al mes), 2 a 8 meses sin comprar. "Saltar" lo pospone 14 días (45 en recompra). Campañas de temporada (San Valentín, 10 de mayo, Día del Padre, Muertos, Navidad, Año Nuevo).
 - Cupones desde el panel (5 a 30%), se guardan en `cupones` y funcionan al pagar en la página.
 - Migración v27 (aplicada): tablas `crm_toques` (mensajes mandados y recordatorios saltados) y `crm_notas` (nota por cliente).
+
+## Correos automáticos (Resend)
+- `site/api/_correo.js`: confirmación al cliente al pagar (productos, liga de seguimiento y cupón), aviso "ya va en camino" al marcar Enviado (una sola vez, con guía), y aviso de pedido nuevo a `ADMIN_EMAIL`.
+- Variables en `wrangler.toml`: `MAIL_FROM`, `MAIL_REPLY_TO`, `ADMIN_EMAIL` (varios separados por coma). Secret en Cloudflare: `RESEND_API_KEY`. Sin la clave no se manda nada y todo sigue funcionando.
+- Dominio en Resend: losmuertosmezcal.mx con registros en el subdominio de envío; el correo Titan (MX y SPF del dominio raíz) no se toca.

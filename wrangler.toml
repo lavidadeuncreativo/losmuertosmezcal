@@ -8,3 +8,7 @@ compatibility_flags = ["nodejs_compat"]
 # Variables que no son secretas (las claves secretas se pegan en el panel de Cloudflare como "Secret")
 [vars]
 SUPABASE_URL = "https://iypwmqlitgizzcuykefz.supabase.co"
+# Correos automáticos (Resend). La clave RESEND_API_KEY va como Secret en Cloudflare, nunca aquí.
+MAIL_FROM = "Los Muertos Mezcal <hola@losmuertosmezcal.mx>"
+MAIL_REPLY_TO = "losmuertosmezcal@gmail.com"
+ADMIN_EMAIL = "losmuertosmezcal@gmail.com"
