@@ -34,7 +34,7 @@ const shell = (pre, inner) => `<!DOCTYPE html><html lang="es-MX"><head><meta cha
 <span style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(pre)}</span>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F1EC"><tr><td align="center" style="padding:28px 14px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
-<tr><td align="center" style="padding:0 0 20px"><a href="${SITE}" style="text-decoration:none"><img src="${SITE}/assets/img/icon-192.png" width="72" height="72" alt="Los Muertos Mezcal" style="display:block;border:0"></a></td></tr>
+<tr><td align="center" style="padding:0 0 20px"><a href="${SITE}" style="text-decoration:none"><img src="${SITE}/assets/img/icon-192.png?v=sello" width="72" height="72" alt="Los Muertos Mezcal" style="display:block;border:0"></a></td></tr>
 <tr><td style="background:#ffffff;border-radius:20px;padding:30px 28px">${inner}</td></tr>
 <tr><td align="center" style="padding:20px 10px 0;font-size:12px;line-height:1.6;color:#6B675F">Los Muertos Mezcal · Mezcal artesanal 100% oaxaqueño<br>Por los que ya no están, y por los que un día no estaremos.<br>Venta solo a mayores de 18 años. El abuso en el consumo de este producto es nocivo para la salud.</td></tr>
 </table></td></tr></table></body></html>`;
