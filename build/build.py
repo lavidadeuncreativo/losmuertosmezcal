@@ -18,6 +18,8 @@ def home():
 def product_schema(p, slug, pid=None):
     from data import REVIEWS
     d = {"@context": "https://schema.org", "@type": "Product", "name": f"Mezcal Los Muertos {p['name']}", "brand": {"@type": "Brand", "name": "Los Muertos Mezcal"}, "category": "Mezcal", "description": p['lead'], "countryOfOrigin": "MX", "url": f"{SITE}/{slug}"}
+    img = {'blanca': ('tnd-blanca', 'card-blanca'), 'negra': ('tnd-negra', 'card-negra'), 'ceramica': ('tnd-cer', 'card-cer')}.get(pid)
+    if img: d["image"] = [f"{SITE}/assets/img/ph/{n}.webp" for n in img]
     price = {'blanca': 1100, 'negra': 680}.get(pid)
     if price: d["offers"] = {"@type": "Offer", "price": price, "priceCurrency": "MXN", "availability": "https://schema.org/InStock", "url": f"{SITE}/{slug}"}
     if pid == 'ceramica': d["offers"] = {"@type": "AggregateOffer", "lowPrice": 1350, "highPrice": 1750, "offerCount": 2, "priceCurrency": "MXN", "availability": "https://schema.org/InStock", "url": f"{SITE}/{slug}"}
